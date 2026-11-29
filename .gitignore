@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# next.js
+.next/
+out/
+build/
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# misc
+schedtest.cmd
+.DS_Store
+*.log
+npm-debug.log*
