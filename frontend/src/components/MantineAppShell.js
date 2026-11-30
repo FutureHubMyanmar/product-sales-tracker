@@ -1,35 +1,24 @@
-'use client'; // This directive marks the component as a client component
+﻿'use client';
 
-import { MantineProvider, createTheme, AppShell } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import Sidebar from './Sidebar'; // Import the Sidebar component
-import '@mantine/core/styles.css';
-
-const theme = createTheme({
-  colors: {
-    'viber-purple': [
-      '#eef0ff', '#dce0f5', '#b7bceb', '#9096e2', '#6e74da', '#575ed4', '#4a51d1', '#3c43bb', '#3139a8', '#242e95'
-    ],
-  },
-  primaryColor: 'viber-purple',
-});
+import { useState } from 'react';
+import Sidebar from './Sidebar';
 
 export default function MantineAppShell({ children }) {
-  const [opened, { toggle }] = useDisclosure(); // For responsive navbar if needed
+  const [opened, setOpened] = useState(false);
 
   return (
-    <MantineProvider theme={theme}>
-      <AppShell
-        navbar={{ width: 250, breakpoint: 'sm', collapsed: { mobile: !opened } }}
-        padding="md"
-      >
-        <AppShell.Navbar style={{ backgroundColor: 'var(--mantine-color-viber-purple-7)' }}>
-          <Sidebar />
-        </AppShell.Navbar>
-        <AppShell.Main>
-          {children}
-        </AppShell.Main>
-      </AppShell>
-    </MantineProvider>
+    <div className="admin-shell">
+      <header className="mobile-header">
+        <a className="mobile-brand" href="/"> <span className="brand-mark">P</span> Product Hub</a>
+        <button className="menu-button" type="button" aria-label={opened ? 'Close navigation' : 'Open navigation'} aria-expanded={opened} onClick={() => setOpened(!opened)}>
+          {opened ? '✕' : '☰'}
+        </button>
+      </header>
+      {opened && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setOpened(false)} />}
+      <aside className={`admin-sidebar ${opened ? 'is-open' : ''}`}>
+        <Sidebar onNavigate={() => setOpened(false)} />
+      </aside>
+      <main className="admin-main">{children}</main>
+    </div>
   );
 }

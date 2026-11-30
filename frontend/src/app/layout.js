@@ -1,5 +1,4 @@
 import './globals.css';
-import { ColorSchemeScript } from '@mantine/core'; // Only ColorSchemeScript remains here
 import MantineAppShell from '../components/MantineAppShell'; // Import the new wrapper component
 
 export const metadata = {
@@ -10,9 +9,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <head>
-        <ColorSchemeScript />
-      </head>
+      <head></head>
       <body>
         <MantineAppShell> {/* Use the new wrapper component */}
           {children}
