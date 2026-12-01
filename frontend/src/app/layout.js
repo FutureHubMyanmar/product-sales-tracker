@@ -10,7 +10,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head></head>
-      <body>
+      <body suppressHydrationWarning>
         <MantineAppShell> {/* Use the new wrapper component */}
           {children}
         </MantineAppShell>
