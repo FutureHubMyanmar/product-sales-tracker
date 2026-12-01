@@ -2,134 +2,37 @@ const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
 require('dotenv').config();
-
 const app = express();
-app.use(cors());
-app.use(express.json());
-
-const pool = new Pool({
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'product_inventory',
-  password: process.env.DB_PASSWORD || '',
-  port: process.env.DB_PORT || 5432,
-});
-
-// 1. Get all distinct categories (for dynamic filter & autocomplete)
-app.get('/api/categories', async (req, res) => {
-  try {
-    const { rows } = await pool.query(
-      'SELECT DISTINCT category FROM products ORDER BY category ASC'
-    );
-    res.json(rows.map((r) => r.category));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// 2. Get all Products (with Search, Category Filter & Status Filter)
-app.get('/api/products', async (req, res) => {
-  try {
-    const { search, status, category } = req.query;
-    let query = 'SELECT * FROM products WHERE 1=1';
-    const params = [];
-
-    let paramIndex = 1;
-    if (search) {
-      query += ` AND (product_code ILIKE $${paramIndex++} OR product_name ILIKE $${paramIndex++} OR customer_name ILIKE $${paramIndex++} OR remark ILIKE $${paramIndex++})`;
-      const keyword = `%${search}%`;
-      params.push(keyword, keyword, keyword, keyword);
-    }
-
-    if (category && category !== 'ALL') {
-      query += ` AND category = $${paramIndex++}`;
-      params.push(category);
-    }
-
-    if (status && status !== 'ALL') {
-      query += ` AND status = $${paramIndex++}`;
-      params.push(status);
-    }
-
-    query += ' ORDER BY id DESC';
-    const { rows } = await pool.query(query, params);
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// 3. Add New Product (CCTV, Router, NVR, Switch, Cable, or any custom category)
-app.post('/api/products', async (req, res) => {
-  try {
-    const { category, product_code, product_name, remark } = req.body;
-    if (!product_code || !product_code.trim()) {
-      return res.status(400).json({ error: 'Product Code No ထည့်သွင်းပေးပါ' });
-    }
-
-    const cleanCategory = category && category.trim() ? category.trim() : 'CCTV';
-
-    const result = await pool.query(
-      'INSERT INTO products (category, product_code, product_name, remark) VALUES ($1, $2, $3, $4) RETURNING id',
-      [
-        cleanCategory,
-        product_code.trim().toUpperCase(),
-        product_name ? product_name.trim() : null,
-        remark ? remark.trim() : null,
-      ]
-    );
-
-    const [newRow] = await pool.query('SELECT * FROM products WHERE id = $1', [result.rows[0].id]);
-    res.status(201).json(newRow[0]);
-  } catch (err) {
-    if (err.code === '23505') { // PostgreSQL unique violation error code
-      return res.status(400).json({ error: 'ဤ Product Code No ရှိပြီးသား ဖြစ်နေပါသည်' });
-    }
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// 4. Update Product (Category, Name, Sold / Not Sold, Customer Name, Remark)
-app.put('/api/products/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { category, product_name, status, customer_name, remark } = req.body;
-
-    const isSold = status === 'SOLD';
-    const finalCustomer = isSold ? (customer_name || '') : null;
-    const soldDate = isSold ? new Date() : null;
-
-    await pool.query(
-      `UPDATE products 
-       SET category = $1, product_name = $2, status = $3, customer_name = $4, remark = $5, sold_date = $6 
-       WHERE id = $7`,
-      [
-        category || 'CCTV',
-        product_name || null,
-        status,
-        finalCustomer,
-        remark || null,
-        soldDate,
-        id,
-      ]
-    );
-
-    const { rows: updatedRow } = await pool.query('SELECT * FROM products WHERE id = $1', [id]);
-    res.json(updatedRow[0]);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// 5. Delete Product
-app.delete('/api/products/:id', async (req, res) => {
-  try {
-    await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]);
-    res.json({ message: 'Deleted successfully' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Backend running on http://localhost:${PORT}`));
+app.use(cors()); app.use(express.json());
+const pool = new Pool({ user: process.env.DB_USER || 'postgres', host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'product_inventory', password: process.env.DB_PASSWORD || '', port: process.env.DB_PORT || 5432 });
+const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res)).catch(next);
+const clean = value => typeof value === 'string' ? value.trim() : '';
+const id = value => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+const required = (value, label) => { const v = clean(value); if (!v) { const e = new Error(`${label} is required`); e.status = 400; throw e; } return v; };
+const missing = (res, result) => result.rowCount ? res.json(result.rows[0]) : res.status(404).json({error:'Record not found'});
+app.get('/api/categories', asyncRoute(async (req,res) => res.json((await pool.query('SELECT * FROM categories ORDER BY name')).rows)));
+app.post('/api/categories', asyncRoute(async (req,res) => { const r=await pool.query('INSERT INTO categories(name) VALUES($1) RETURNING *',[required(req.body.name,'Category name')]); res.status(201).json(r.rows[0]); }));
+app.put('/api/categories/:id', asyncRoute(async (req,res) => { const c=await pool.connect(); try { await c.query('BEGIN'); const r=await c.query('UPDATE categories SET name=$1 WHERE id=$2 RETURNING *',[required(req.body.name,'Category name'),id(req.params.id)]); if(r.rowCount) await c.query('UPDATE products SET category=$1 WHERE category_id=$2',[r.rows[0].name,r.rows[0].id]); await c.query('COMMIT'); missing(res,r); } catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); } }));
+app.delete('/api/categories/:id', asyncRoute(async(req,res)=> missing(res,await pool.query('DELETE FROM categories WHERE id=$1 RETURNING id',[id(req.params.id)]))));
+app.get('/api/customers', asyncRoute(async(req,res)=>res.json((await pool.query('SELECT * FROM customers ORDER BY name')).rows)));
+app.post('/api/customers', asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO customers(name,phone,address) VALUES($1,$2,$3) RETURNING *',[required(req.body.name,'Customer name'),clean(req.body.phone),clean(req.body.address)]); res.status(201).json(r.rows[0]);}));
+app.put('/api/customers/:id', asyncRoute(async(req,res)=>{const c=await pool.connect(); try {await c.query('BEGIN'); const r=await c.query('UPDATE customers SET name=$1,phone=$2,address=$3 WHERE id=$4 RETURNING *',[required(req.body.name,'Customer name'),clean(req.body.phone),clean(req.body.address),id(req.params.id)]); if(r.rowCount) await c.query('UPDATE products SET customer_name=$1 WHERE customer_id=$2',[r.rows[0].name,r.rows[0].id]); await c.query('COMMIT'); missing(res,r);} catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}}));
+app.delete('/api/customers/:id', asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM customers WHERE id=$1 RETURNING id',[id(req.params.id)]))));
+const allowedPermissions = ['customers.read','customers.create','customers.update','customers.delete','products.read','products.create','products.update','products.delete','products.sale','categories.read','categories.create','categories.update','categories.delete','users.read','users.create','users.update','users.delete','roles.manage'];
+function roleValues(body) { const name=required(body.name,'Role name'); if(!Array.isArray(body.permissions)||body.permissions.some(p=>!allowedPermissions.includes(p))){const e=new Error('Invalid permissions');e.status=400;throw e;} return [name, [...new Set(body.permissions)]]; }
+app.get('/api/roles',asyncRoute(async(req,res)=>res.json((await pool.query('SELECT * FROM roles ORDER BY name')).rows)));
+app.post('/api/roles',asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO roles(name,permissions) VALUES($1,$2) RETURNING *',roleValues(req.body));res.status(201).json(r.rows[0]);}));
+app.put('/api/roles/:id',asyncRoute(async(req,res)=>{const c=await pool.connect();try{await c.query('BEGIN');const r=await c.query('UPDATE roles SET name=$1,permissions=$2 WHERE id=$3 RETURNING *',[...roleValues(req.body),id(req.params.id)]);if(r.rowCount)await c.query('UPDATE app_users SET role=$1 WHERE role_id=$2',[r.rows[0].name,r.rows[0].id]);await c.query('COMMIT');missing(res,r);}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}));
+app.delete('/api/roles/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM roles WHERE id=$1 RETURNING id',[id(req.params.id)]))));
+app.get('/api/users', asyncRoute(async(req,res)=>res.json((await pool.query('SELECT id,name,email,role,role_id FROM app_users ORDER BY name')).rows)));
+const userValues = b => [required(b.name,'Name'),required(b.email,'Email').toLowerCase(),id(b.role_id)];
+app.post('/api/users',asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO app_users(name,email,role_id,role) SELECT $1,$2,id,name FROM roles WHERE id=$3 RETURNING id,name,email,role,role_id',userValues(req.body));if(!r.rowCount)return res.status(400).json({error:'Select a valid role'});res.status(201).json(r.rows[0]);}));
+app.put('/api/users/:id',asyncRoute(async(req,res)=>{const r=await pool.query('UPDATE app_users SET name=$1,email=$2,role_id=r.id,role=r.name FROM roles r WHERE r.id=$3 AND app_users.id=$4 RETURNING app_users.id,app_users.name,app_users.email,app_users.role,app_users.role_id',[...userValues(req.body),id(req.params.id)]);if(!r.rowCount)return res.status(400).json({error:'User or role not found'});res.json(r.rows[0]);}));
+app.delete('/api/users/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM app_users WHERE id=$1 RETURNING id',[id(req.params.id)]))));
+app.get('/api/products', asyncRoute(async(req,res)=>{const params=[]; let sql='SELECT * FROM products WHERE true'; if(clean(req.query.search)){params.push('%'+clean(req.query.search)+'%'); sql+=` AND (product_code ILIKE $${params.length} OR product_name ILIKE $${params.length} OR customer_name ILIKE $${params.length})`;} if(req.query.status && req.query.status!=='ALL'){params.push(req.query.status);sql+=` AND status=$${params.length}`;} if(req.query.category && req.query.category!=='ALL'){params.push(req.query.category);sql+=` AND category_id=$${params.length}`;} res.json((await pool.query(sql+' ORDER BY id DESC',params)).rows);}));
+app.post('/api/products',asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO products (category_id,category,product_code,product_name,remark) SELECT id,name,$2,$3,$4 FROM categories WHERE id=$1 RETURNING *',[id(req.body.category_id),required(req.body.product_code,'Product code / barcode'),clean(req.body.product_name),clean(req.body.remark)]); if(!r.rowCount)return res.status(400).json({error:'Choose a valid category'});res.status(201).json(r.rows[0]);}));
+app.put('/api/products/:id',asyncRoute(async(req,res)=>{const r=await pool.query('UPDATE products SET category_id=c.id,category=c.name,product_code=$2,product_name=$3,remark=$4 FROM categories c WHERE products.id=$1 AND c.id=$5 RETURNING products.*',[id(req.params.id),required(req.body.product_code,'Product code / barcode'),clean(req.body.product_name),clean(req.body.remark),id(req.body.category_id)]); missing(res,r);}));
+app.put('/api/products/:id/sale',asyncRoute(async(req,res)=>{if(!['SOLD','AVAILABLE'].includes(req.body.status)) return res.status(400).json({error:'Invalid status'}); if(req.body.status==='SOLD'){const r=await pool.query("UPDATE products SET status='SOLD',customer_id=c.id,customer_name=c.name,sold_date=NOW() FROM customers c WHERE products.id=$1 AND c.id=$2 AND products.status='AVAILABLE' RETURNING products.*",[id(req.params.id),id(req.body.customer_id)]); if(!r.rowCount)return res.status(400).json({error:'Product must be available and a valid customer must be selected'}); return res.json(r.rows[0]);} missing(res,await pool.query("UPDATE products SET status='AVAILABLE',customer_id=NULL,customer_name=NULL,sold_date=NULL WHERE id=$1 RETURNING *",[id(req.params.id)]));}));
+app.delete('/api/products/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM products WHERE id=$1 RETURNING id',[id(req.params.id)]))));
+app.use((err,req,res,next)=>{console.error(err); if(err.code==='23505') return res.status(409).json({error:'This value already exists'}); if(err.code==='23503') return res.status(409).json({error:'This record is in use and cannot be deleted'}); res.status(err.status||500).json({error:err.status?err.message:'Server error'});});
+const PORT=process.env.PORT||5000; app.listen(PORT,()=>console.log(`Backend running on http://localhost:${PORT}`));
