@@ -396,3 +396,9 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-panel-title p { color: var(--color-muted); }
 
 @media print { .print-report-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; } .print-report-heading img { width: 48px; height: 48px; } .print-report-heading h2 { font-size: 18px; font-weight: 600; } }
+
+@media (min-width: 1201px) { .dash-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.dash-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.dash-heading .dash-heading-period { margin: 0; }
+.dash-summary { margin-top: 22px; }
