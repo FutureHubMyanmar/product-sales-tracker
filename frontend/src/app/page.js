@@ -1,4 +1,5 @@
 'use client';
+import fetchApi from '../components/fetchApi';
 import {useEffect, useState} from 'react';
 import Link from 'next/link';
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
@@ -7,7 +8,7 @@ const periods=[{label:'Today',days:1},{label:'Last 7 days',days:7},{label:'Last 
 function dayKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
 export default function Dashboard(){
  const [data,setData]=useState(null),[error,setError]=useState(''),[days,setDays]=useState(7),[now,setNow]=useState(null),[categoryFilter,setCategoryFilter]=useState('ALL'),[filterOpen,setFilterOpen]=useState(false);
- useEffect(()=>{let active=true;setNow(new Date());Promise.all(['products','customers','categories'].map(async path=>{const r=await fetch(`${API}/${path}`);if(!r.ok)throw Error();return r.json();})).then(([products,customers,categories])=>{if(active)setData({products,customers,categories});}).catch(()=>{if(active)setError('Unable to load dashboard data. Please check the backend connection.');});return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;setNow(new Date());Promise.all(['products','customers','categories'].map(async path=>{const r=await fetchApi(`${API}/${path}`);if(!r.ok)throw Error();return r.json();})).then(([products,customers,categories])=>{if(active)setData({products,customers,categories});}).catch(()=>{if(active)setError('Unable to load dashboard data. Please check the backend connection.');});return()=>{active=false;};},[]);
  const allSold=(data?.products||[]).filter(p=>p.status==='SOLD');
  const sold=allSold.filter(p=>categoryFilter==='ALL'||String(p.category_id)===categoryFilter);
  const buckets=now?Array.from({length:days},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(days-1-i));return {key:dayKey(d),label:d.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:0};}):[];

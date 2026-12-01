@@ -1,15 +1,34 @@
 const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
+const crypto = require('crypto');
+const {hashPassword,verifyPassword}=require('./auth');
 require('dotenv').config();
 const app = express();
-app.use(cors()); app.use(express.json());
+const allowedOrigins=(process.env.FRONTEND_ORIGINS||'http://localhost:3000,http://localhost:3001').split(',').map(x=>x.trim());
+app.use(cors({origin(origin,cb){cb(null,!origin||allowedOrigins.includes(origin));},credentials:true}));
+app.use(express.json());
 const pool = new Pool({ user: process.env.DB_USER || 'postgres', host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'product_inventory', password: process.env.DB_PASSWORD || '', port: process.env.DB_PORT || 5432 });
-const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res)).catch(next);
+const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const id = value => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const required = (value, label) => { const v = clean(value); if (!v) { const e = new Error(`${label} is required`); e.status = 400; throw e; } return v; };
 const missing = (res, result) => result.rowCount ? res.json(result.rows[0]) : res.status(404).json({error:'Record not found'});
+const cookieOptions={httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/',maxAge:8*60*60*1000};
+const tokenHash=token=>crypto.createHash('sha256').update(token).digest('hex');
+function getToken(req){const match=(req.headers.cookie||'').match(/(?:^|;\s*)session=([a-f0-9]{64})(?:;|$)/);return match?.[1];}
+const attempts=new Map();
+app.use('/api', (req,res,next)=>{if(req.method!=='GET' && req.headers.origin && !allowedOrigins.includes(req.headers.origin))return res.status(403).json({error:'Origin not allowed'});next();});
+app.post('/api/auth/login',asyncRoute(async(req,res)=>{
+ const key=req.ip, now=Date.now(), entry=attempts.get(key);if(entry&&entry.until>now&&entry.count>=10)return res.status(429).json({error:'Too many attempts. Try again later.'});
+ const email=clean(req.body.email).toLowerCase(), result=await pool.query('SELECT id,name,email,password_hash FROM app_users WHERE lower(email)=$1',[email]);const user=result.rows[0];
+ if(!user||!await verifyPassword(req.body.password,user.password_hash)){const prev=entry&&entry.until>now?entry:{count:0,until:now+15*60*1000};prev.count++;attempts.set(key,prev);return res.status(401).json({error:'Invalid email or password'});}
+ attempts.delete(key);const token=crypto.randomBytes(32).toString('hex');await pool.query("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '8 hours')",[tokenHash(token),user.id]);res.cookie('session',token,cookieOptions);res.json({id:user.id,name:user.name,email:user.email});
+}));
+app.use('/api',asyncRoute(async(req,res,next)=>{const token=getToken(req);if(!token)return res.status(401).json({error:'Sign in required'});const result=await pool.query('SELECT u.id,u.name,u.email,r.name AS role,r.permissions FROM auth_sessions s JOIN app_users u ON u.id=s.user_id JOIN roles r ON r.id=u.role_id WHERE s.token_hash=$1 AND s.expires_at>NOW()',[tokenHash(token)]);if(!result.rowCount)return res.status(401).json({error:'Session expired'});req.user=result.rows[0];req.sessionToken=token;next();}));
+app.get('/api/auth/me',(req,res)=>res.json(req.user));
+app.post('/api/auth/logout',asyncRoute(async(req,res)=>{await pool.query('DELETE FROM auth_sessions WHERE token_hash=$1',[tokenHash(req.sessionToken)]);res.clearCookie('session',{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/'});res.json({ok:true});}));
+app.use('/api',(req,res,next)=>{const segments=req.path.split('/').filter(Boolean), resource=segments[0];if(resource==='auth')return next();let permission;if(resource==='roles')permission='roles.manage';else if(['users','products','customers','categories'].includes(resource)){let action={GET:'read',POST:'create',PUT:'update',DELETE:'delete'}[req.method];if(resource==='products'&&segments[2]==='sale')action='sale';permission=`${resource}.${action}`;}if(!permission||!req.user.permissions.includes(permission))return res.status(403).json({error:'Permission denied'});next();});
 app.get('/api/categories', asyncRoute(async (req,res) => res.json((await pool.query('SELECT * FROM categories ORDER BY name')).rows)));
 app.post('/api/categories', asyncRoute(async (req,res) => { const r=await pool.query('INSERT INTO categories(name) VALUES($1) RETURNING *',[required(req.body.name,'Category name')]); res.status(201).json(r.rows[0]); }));
 app.put('/api/categories/:id', asyncRoute(async (req,res) => { const c=await pool.connect(); try { await c.query('BEGIN'); const r=await c.query('UPDATE categories SET name=$1 WHERE id=$2 RETURNING *',[required(req.body.name,'Category name'),id(req.params.id)]); if(r.rowCount) await c.query('UPDATE products SET category=$1 WHERE category_id=$2',[r.rows[0].name,r.rows[0].id]); await c.query('COMMIT'); missing(res,r); } catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); } }));
@@ -26,8 +45,8 @@ app.put('/api/roles/:id',asyncRoute(async(req,res)=>{const c=await pool.connect(
 app.delete('/api/roles/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM roles WHERE id=$1 RETURNING id',[id(req.params.id)]))));
 app.get('/api/users', asyncRoute(async(req,res)=>res.json((await pool.query('SELECT id,name,email,role,role_id FROM app_users ORDER BY name')).rows)));
 const userValues = b => [required(b.name,'Name'),required(b.email,'Email').toLowerCase(),id(b.role_id)];
-app.post('/api/users',asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO app_users(name,email,role_id,role) SELECT $1,$2,id,name FROM roles WHERE id=$3 RETURNING id,name,email,role,role_id',userValues(req.body));if(!r.rowCount)return res.status(400).json({error:'Select a valid role'});res.status(201).json(r.rows[0]);}));
-app.put('/api/users/:id',asyncRoute(async(req,res)=>{const r=await pool.query('UPDATE app_users SET name=$1,email=$2,role_id=r.id,role=r.name FROM roles r WHERE r.id=$3 AND app_users.id=$4 RETURNING app_users.id,app_users.name,app_users.email,app_users.role,app_users.role_id',[...userValues(req.body),id(req.params.id)]);if(!r.rowCount)return res.status(400).json({error:'User or role not found'});res.json(r.rows[0]);}));
+app.post('/api/users',asyncRoute(async(req,res)=>{const password=await hashPassword(req.body.password).catch(e=>{e.status=400;throw e;});const r=await pool.query('INSERT INTO app_users(name,email,role_id,role,password_hash) SELECT $1,$2,id,name,$4 FROM roles WHERE id=$3 RETURNING id,name,email,role,role_id',[...userValues(req.body),password]);if(!r.rowCount)return res.status(400).json({error:'Select a valid role'});res.status(201).json(r.rows[0]);}));
+app.put('/api/users/:id',asyncRoute(async(req,res)=>{const password=req.body.password ? await hashPassword(req.body.password).catch(e=>{e.status=400;throw e;}) : null;const r=await pool.query('UPDATE app_users SET name=$1,email=$2,role_id=r.id,role=r.name,password_hash=COALESCE($5,app_users.password_hash) FROM roles r WHERE r.id=$3 AND app_users.id=$4 RETURNING app_users.id,app_users.name,app_users.email,app_users.role,app_users.role_id',[...userValues(req.body),id(req.params.id),password]);if(r.rowCount&&password)await pool.query('DELETE FROM auth_sessions WHERE user_id=$1',[id(req.params.id)]);if(!r.rowCount)return res.status(400).json({error:'User or role not found'});res.json(r.rows[0]);}));
 app.delete('/api/users/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM app_users WHERE id=$1 RETURNING id',[id(req.params.id)]))));
 app.get('/api/products', asyncRoute(async(req,res)=>{const params=[]; let sql='SELECT * FROM products WHERE true'; if(clean(req.query.search)){params.push('%'+clean(req.query.search)+'%'); sql+=` AND (product_code ILIKE $${params.length} OR product_name ILIKE $${params.length} OR customer_name ILIKE $${params.length})`;} if(req.query.status && req.query.status!=='ALL'){params.push(req.query.status);sql+=` AND status=$${params.length}`;} if(req.query.category && req.query.category!=='ALL'){params.push(req.query.category);sql+=` AND category_id=$${params.length}`;} res.json((await pool.query(sql+' ORDER BY id DESC',params)).rows);}));
 app.post('/api/products',asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO products (category_id,category,product_code,product_name,remark) SELECT id,name,$2,$3,$4 FROM categories WHERE id=$1 RETURNING *',[id(req.body.category_id),required(req.body.product_code,'Product code / barcode'),clean(req.body.product_name),clean(req.body.remark)]); if(!r.rowCount)return res.status(400).json({error:'Choose a valid category'});res.status(201).json(r.rows[0]);}));

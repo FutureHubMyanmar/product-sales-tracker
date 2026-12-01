@@ -2,12 +2,29 @@
 
 import { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
-import Link from 'next/link';
+import fetchApi from './fetchApi';
+import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
 
 export default function MantineAppShell({ children }) {
   const [opened, setOpened] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+  useEffect(() => {
+    if (pathname === '/login') { setUser(null); setAuthReady(false); return; }
+    let active = true;
+    fetchApi(`${API}/auth/me`).then(async response => {
+      if (response.status === 401) { router.replace('/login'); return null; }
+      if (!response.ok) throw new Error('Unable to verify session');
+      return response.json();
+    }).then(data => { if (active && data) { setUser(data); setAuthReady(true); } }).catch(() => { if (active) { setUser(null); setAuthReady(true); } });
+    return () => { active = false; };
+  }, [pathname, router, API]);
+  async function logout() { await fetchApi(`${API}/auth/logout`, {method:'POST'}); setUser(null); setAuthReady(false); router.replace('/login'); }
+
   const [time, setTime] = useState(null);
   useEffect(() => {
     const update = () => setTime(new Date());
@@ -17,6 +34,8 @@ export default function MantineAppShell({ children }) {
   }, []);
 
   if (pathname === '/login') return <main>{children}</main>;
+  if (!authReady) return <main className="auth-message">Checking session...</main>;
+  if (!user) return <main className="auth-message">Unable to connect to the server. Please check the backend and refresh.</main>;
 
   return (
     <div className="admin-shell">
@@ -36,10 +55,10 @@ export default function MantineAppShell({ children }) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <time dateTime={time ? time.toISOString() : undefined}>{time ? time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--'}</time>
           </div>
-          <Link href="/login" className="account-link" aria-label="Account: sign in">
+          <div className="account-link" aria-label="Signed-in account">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>
-            <span>Guest</span>
-          </Link>
+            <span>{user.name}</span>
+          </div><button type="button" className="signout-button" onClick={logout}>Sign out</button>
         </div>
         {children}
       </main>

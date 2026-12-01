@@ -334,3 +334,7 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .table-panel { border-radius: 7px; overflow: hidden; }
 
 .brand-mark img { display: block; width: 75%; height: 75%; object-fit: contain; }
+
+.login-form button:not(:disabled) { opacity: 1; cursor: pointer; }
+.signout-button { color: var(--color-primary); font-size: var(--font-size-small); cursor: pointer; }
+.auth-message { padding: 32px; color: var(--color-text); }

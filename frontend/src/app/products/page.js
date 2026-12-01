@@ -1,4 +1,5 @@
 'use client';
+import fetchApi from '../../components/fetchApi';
 import {useEffect,useState} from 'react';
 import {flushSync} from 'react-dom';
 import TablePagination from '../../components/TablePagination';
@@ -9,9 +10,9 @@ const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5001/api';
 const blank={product_code:'',product_name:'',category_id:'',remark:''};
 export default function ProductPage(){
  const [products,setProducts]=useState([]),[categories,setCategories]=useState([]),[customers,setCustomers]=useState([]),[form,setForm]=useState(blank),[editing,setEditing]=useState(null),[sale,setSale]=useState(null),[customer,setCustomer]=useState(''),[error,setError]=useState(''),[selected,setSelected]=useState([]),[statusFilter,setStatusFilter]=useState('ALL'),[categoryFilter,setCategoryFilter]=useState('ALL'),[customerFilter,setCustomerFilter]=useState(''),[productFilter,setProductFilter]=useState(''),[codeFilter,setCodeFilter]=useState(''),[page,setPage]=useState(1),[formOpen,setFormOpen]=useState(false),[printIds,setPrintIds]=useState([]);
- async function load(){try{const rs=await Promise.all(['products','categories','customers'].map(x=>fetch(`${API}/${x}`)));if(rs.some(r=>!r.ok))throw Error('Unable to load data');const [p,c,u]=await Promise.all(rs.map(r=>r.json()));setProducts(p);setCategories(c);setCustomers(u);}catch(e){setError(e.message);}}
+ async function load(){try{const rs=await Promise.all(['products','categories','customers'].map(x=>fetchApi(`${API}/${x}`)));if(rs.some(r=>!r.ok))throw Error('Unable to load data');const [p,c,u]=await Promise.all(rs.map(r=>r.json()));setProducts(p);setCategories(c);setCustomers(u);}catch(e){setError(e.message);}}
  useEffect(()=>{load();},[]);
- async function request(path,method,body){const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+ async function request(path,method,body){const r=await fetchApi(API+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
  async function save(e){e.preventDefault();setError('');try{await request(`/products${editing?`/${editing}`:''}`,editing?'PUT':'POST',form);setForm(blank);setEditing(null);setFormOpen(false);await load();}catch(e){setError(e.message);}}
  async function del(p){if(!confirm(`Delete ${p.product_code}?`))return;try{await request(`/products/${p.id}`,'DELETE');setSelected(ids=>ids.filter(id=>id!==p.id));await load();}catch(e){setError(e.message);}}
  async function changeSale(p,status){setError('');try{await request(`/products/${p.id}/sale`,'PUT',{status,customer_id:customer});setSale(null);setCustomer('');await load();}catch(e){setError(e.message);}}
