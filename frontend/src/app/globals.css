@@ -379,3 +379,15 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .detail-actions { justify-content: flex-end; margin-top: 18px; }
 
 .required-mark { color: var(--color-danger); }
+/* Improve dashboard and product detail text contrast. */
+.product-details dt,
+.dashboard-page .workspace-note,
+.dash-stat small,
+.dash-panel-title p,
+.dash-panel-title > span,
+.dash-bar-label,
+.dash-bar-value,
+.dash-donut span,
+.dash-table-wrap th,
+.dash-empty,
+.dash-footnote { color: var(--color-text); }
