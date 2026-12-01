@@ -377,3 +377,5 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .product-details dt { color: var(--color-muted); font-size: var(--font-size-small); }
 .product-details dd { text-align: right; overflow-wrap: anywhere; font-size: var(--font-size-small); }
 .detail-actions { justify-content: flex-end; margin-top: 18px; }
+
+.required-mark { color: var(--color-danger); }

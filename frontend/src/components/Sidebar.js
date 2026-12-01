@@ -42,10 +42,7 @@ export default function Sidebar({ onNavigate }) {
         </div>
         <Link href="/settings" className={`sidebar-link ${pathname === '/settings' ? 'active' : ''}`} aria-current={pathname === '/settings' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="settings" />Setting</Link>
       </nav>
-      <div className="sidebar-footer">
-        <span className="footer-avatar">A</span>
-        <span><strong>Admin workspace</strong><small>Inventory overview</small></span>
-      </div>
+
     </>
   );
 }
