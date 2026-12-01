@@ -338,3 +338,36 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .login-form button:not(:disabled) { opacity: 1; cursor: pointer; }
 .signout-button { color: var(--color-primary); font-size: var(--font-size-small); cursor: pointer; }
 .auth-message { padding: 32px; color: var(--color-text); }
+
+.account-menu { position: relative; }
+.account-menu summary { cursor: pointer; list-style: none; }
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 4px; }
+.account-dropdown { position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; min-width: 160px; padding: 6px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); box-shadow: 0 8px 25px #0002; }
+.account-dropdown a, .account-dropdown button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text); text-align: left; text-decoration: none; font-size: var(--font-size-small); cursor: pointer; }
+.account-dropdown a:hover, .account-dropdown button:hover, .account-dropdown a:focus-visible, .account-dropdown button:focus-visible { background: var(--color-primary-soft); color: var(--color-primary); }
+.profile-card { max-width: 500px; padding: 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 7px; }
+.profile-card dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+.profile-card dl > div:last-child { border: 0; }.profile-card dt { color: var(--color-muted); }.profile-card dd { font-weight: 600; overflow-wrap: anywhere; text-align: right; }
+/* Match secondary button outlines to filter controls. */
+.record-actions button:not(.action-primary):not(.icon-action),
+.pagination button,
+.dash-filter-button { border: 1px solid var(--color-filter-border); }
+/* Give select arrows the same inset as their text. */
+.table-filter select, .record-form select, .sale-dialog select, .dash-filter-panel select {
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231e293b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+@media (min-width: 1201px) { .dash-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Sales activity chart */
+.dash-bar { border-radius: 2px 2px 0 0; }
+.dash-bar-label, .dash-bar-value { color: var(--color-text); font-weight: 500; }
+
+.login-logo { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 8px; background: var(--color-primary); }
+.login-logo img { width: 48px; height: 48px; object-fit: contain; }
+.login-logo { display: grid; margin-left: auto; margin-right: auto; }
+.login-card h1, .login-card .login-intro { text-align: center; }
