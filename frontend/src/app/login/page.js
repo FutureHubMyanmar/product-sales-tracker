@@ -5,7 +5,7 @@ export default function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <Link href="/" className="login-brand"><span className="brand-mark">P</span> Product Hub</Link>
+        <Link href="/" className="login-brand"><span className="brand-mark"><img src="/logo.png" alt="" /></span> Product Hub</Link>
         <h1>Welcome back</h1>
         <p className="login-intro">Sign in to manage your inventory and sales.</p>
         <form className="login-form">

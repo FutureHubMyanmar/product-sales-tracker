@@ -22,7 +22,7 @@ export default function Sidebar({ onNavigate }) {
   return (
     <>
       <Link href="/" className="sidebar-brand" onClick={onNavigate}>
-        <span className="brand-mark">P</span>
+        <span className="brand-mark"><img src="/logo.png" alt="" /></span>
         <span><strong>Product Hub</strong><small>INVENTORY MANAGER</small></span>
       </Link>
       <div className="sidebar-label">WORKSPACE</div>

@@ -21,7 +21,7 @@ export default function MantineAppShell({ children }) {
   return (
     <div className="admin-shell">
       <header className="mobile-header">
-        <a className="mobile-brand" href="/"> <span className="brand-mark">P</span> Product Hub</a>
+        <a className="mobile-brand" href="/"> <span className="brand-mark"><img src="/logo.png" alt="" /></span> Product Hub</a>
         <button className="menu-button" type="button" aria-label={opened ? 'Close navigation' : 'Open navigation'} aria-expanded={opened} onClick={() => setOpened(!opened)}>
           {opened ? '✕' : '☰'}
         </button>
