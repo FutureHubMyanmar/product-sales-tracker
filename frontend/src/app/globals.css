@@ -391,3 +391,8 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-table-wrap th,
 .dash-empty,
 .dash-footnote { color: var(--color-text); }
+/* Keep descriptive text subtle while retaining readable chart labels. */
+.dashboard-page .workspace-note,
+.dash-panel-title p { color: var(--color-muted); }
+
+@media print { .print-report-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; } .print-report-heading img { width: 48px; height: 48px; } .print-report-heading h2 { font-size: 18px; font-weight: 600; } }
