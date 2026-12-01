@@ -28,7 +28,7 @@ export default function Sidebar({ onNavigate }) {
       <div className="sidebar-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
         <Link href="/" className={`sidebar-link ${pathname === '/' ? 'active' : ''}`} aria-current={pathname === '/' ? 'page' : undefined} onClick={onNavigate}>
-          <span className="nav-icon" aria-hidden="true">▦</span> Dashboard
+          <NavIcon name="dashboard" /> Overview
         </Link>
         <Link href="/customer" className={`sidebar-link ${pathname === '/customer' ? 'active' : ''}`} aria-current={pathname === '/customer' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Customer</Link>
         <Link href="/products" className={`sidebar-link ${pathname === '/products' ? 'active' : ''}`} aria-current={pathname === '/products' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product</Link>

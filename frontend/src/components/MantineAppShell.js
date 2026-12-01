@@ -34,6 +34,8 @@ export default function MantineAppShell({ children }) {
     return () => clearInterval(timer);
   }, []);
 
+  const breadcrumbLabels = {'/products':'Product', '/customer':'Customer', '/categories':'Product Category', '/user-management':'User List', '/user-management/roles':'Role & Permission', '/settings':'Setting', '/profile':'Profile'};
+
   if (pathname === '/login') return <main>{children}</main>;
   if (!authReady) return <main className="auth-message">Checking session...</main>;
   if (!user) return <main className="auth-message">Unable to connect to the server. Please check the backend and refresh.</main>;
@@ -52,6 +54,7 @@ export default function MantineAppShell({ children }) {
       </aside>
       <main className="admin-main">
         <div className="account-bar">
+          <nav className="breadcrumbs" aria-label="Breadcrumb"><ol><li>{pathname === '/' ? <span aria-current="page">Overview</span> : <Link href="/">Overview</Link>}</li>{pathname.startsWith('/user-management/') && <li><Link href="/user-management">User Management</Link></li>}{pathname !== '/' && <li aria-current="page">{breadcrumbLabels[pathname] || 'Page'}</li>}</ol></nav>
           <div className="navbar-clock" aria-label="Current local time">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <time dateTime={time ? time.toISOString() : undefined}>{time ? time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--'}</time>

@@ -402,3 +402,11 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .dash-heading .dash-heading-period { margin: 0; }
 .dash-summary { margin-top: 22px; }
+
+.breadcrumbs { margin-right: auto; min-width: 0; font-size: var(--font-size-small); }
+.breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.breadcrumbs li + li::before { content: "/"; color: var(--color-muted); margin-right: 8px; }
+.breadcrumbs a { color: var(--color-muted); text-decoration: none; }
+.breadcrumbs a:hover { color: var(--color-primary); }
+.breadcrumbs [aria-current="page"] { color: var(--color-text); font-weight: 600; }
+@media (max-width: 600px) { .account-bar { flex-wrap: wrap; } .breadcrumbs { flex: 1 1 100%; } }
