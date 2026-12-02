@@ -151,7 +151,11 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
 .workspace-page { padding: 28px; color: var(--color-text); }
 .workspace-page h1 { font-size: 26px; font-weight: 700; }
 .workspace-note { color: var(--color-muted); margin: 8px 0 20px; }
-.workspace-error { color: var(--color-danger); background: var(--color-danger-soft); padding: 12px; border-radius: 8px; margin: 12px 0; }
+.workspace-error { color: var(--color-danger); background: var(--color-danger-soft); padding: 12px; border-radius: 4px; margin: 12px 0; }
+.dismissible-error { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.dismissible-error button { border: 0; background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.workspace-success { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #166534; background: #dcfce7; padding: 12px; border-radius: 4px; margin: 12px 0; font-size: var(--font-size-small); }
+.workspace-success button { border: 0; background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 .record-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 18px; margin: 20px 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .record-form label, .sale-dialog label, .search-label { display: flex; flex-direction: column; gap: 6px; color: var(--color-text); font-size: 14px; font-weight: 600; }
 .record-form label { flex: 1 1 170px; }
@@ -170,6 +174,12 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
 .sale-dialog { width: min(100%, 420px); padding: 24px; border-radius: 12px; background: var(--color-surface); }
 .sale-dialog h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
 .sale-dialog .record-actions { margin-top: 18px; }
+.customer-search { position: relative; }
+.sale-dialog .customer-search input { width: 100%; padding: 9px 10px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); }
+.customer-search-options { position: absolute; z-index: 1; top: calc(100% + 4px); left: 0; right: 0; max-height: 200px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); box-shadow: 0 8px 20px #0002; }
+.customer-search-options [role="option"], .customer-search-empty { padding: 9px 10px; font-weight: 400; }
+.customer-search-options [role="option"] { cursor: pointer; }
+.customer-search-options .is-active { background: var(--color-primary-soft); color: var(--color-primary); }
 @media (max-width: 767px) { .admin-main > .workspace-page { padding: 20px 16px; } }
 
 /* Sidebar navigation states */

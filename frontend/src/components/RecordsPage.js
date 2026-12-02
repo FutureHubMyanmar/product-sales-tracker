@@ -7,18 +7,18 @@ import {Modal, ActionIcon} from './Modal';
 import {useTableSort, SortHeader} from './TableSort';
 import ButtonIcon from './ButtonIcon';
 function parseCsv(text) {
-  const rows = []; let row = [], field = '', quoted = false;
+  const rows = []; let row = [], field = '', quoted = false, line = 1, rowLine = 1;
   text = text.replace(/^\uFEFF/, '');
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (quoted) { if (c === '"' && text[i+1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c; }
+    if (quoted) { if (c === '"' && text[i+1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else { field += c; if (c === '\n' || (c === '\r' && text[i+1] !== '\n')) line++; } }
     else if (c === '"' && field === '') quoted = true;
     else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i+1] === '\n') i++; row.push(field); if (row.some(v => v.trim())) rows.push(row); row = []; field = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i+1] === '\n') i++; row.push(field); if (row.some(v => v.trim())) rows.push({ values: row, line: rowLine }); row = []; field = ''; line++; rowLine = line; }
     else field += c;
   }
   if (quoted) throw new Error('CSV has an unclosed quoted field.');
-  row.push(field); if (row.some(v => v.trim())) rows.push(row);
+  row.push(field); if (row.some(v => v.trim())) rows.push({ values: row, line: rowLine });
   return rows;
 }
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
@@ -36,24 +36,44 @@ export default function RecordsPage({ title, endpoint, fields, note }) {
     const url=URL.createObjectURL(new Blob(['\ufeffname,phone,address\r\n'],{type:'text/csv;charset=utf-8'}));
     const link=document.createElement('a'); link.href=url; link.download='customer-import-template.csv'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  function downloadCustomers() {
+    const rows=[['name','phone','address'],...items.map(({name,phone,address})=>[name,phone,address])];
+    const csv=rows.map(row=>row.map(value=>{let text=String(value??'');if(/^[\s\u0000-\u001f]*[=+@-]/.test(text)) text="'"+text;return '"'+text.replaceAll('"','""')+'"';}).join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');link.href=url;link.download='customer-list.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   async function importCustomers(event) {
     const file=event.target.files?.[0]; event.target.value=''; if(!file) return;
     setError(''); setNotice(''); setImporting(true); let imported=0;
     try {
+      const signature = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+      if (signature[0] === 0x50 && signature[1] === 0x4b && signature[2] === 0x03 && signature[3] === 0x04) throw new Error('Excel files are not supported. Save the file as CSV UTF-8 and import the CSV file.');
       const rows=parseCsv(await file.text());
       if(!rows.length) throw new Error('The CSV file is empty.');
-      const headers=rows[0].map(h=>h.trim().toLowerCase());
+      const headers=rows[0].values.map(h=>h.trim().toLowerCase());
       const name=headers.indexOf('name'), phone=headers.indexOf('phone'), address=headers.indexOf('address');
-      if(name<0) throw new Error('CSV must have a name column. Optional columns: phone, address.');
+      if(name<0) throw new Error('Name column is required.');
       const data=rows.slice(1);
       if(!data.length) throw new Error('The CSV has no customer rows.');
-      if(data.some(row=>!row[name]?.trim())) throw new Error('Every customer row needs a name. No rows were imported.');
-      for(const row of data) {
+      const missingName=data.find(row=>!row.values[name]?.trim());
+      if(missingName) throw new Error(`Row ${missingName.line}: Name is required. No rows were imported.`);
+      const existingResponse=await fetchApi(`${API}/customers`);
+      if(!existingResponse.ok) throw new Error('Unable to check existing customers.');
+      const existing=await existingResponse.json();
+      const customerKey=(customerName,customerPhone)=>JSON.stringify([customerName.trim().toLowerCase(),customerPhone.trim()]);
+      const seen=new Set(existing.map(customer=>customerKey(customer.name,customer.phone||'')));
+      for(const entry of data) {
+        const key=customerKey(entry.values[name],phone<0?'':(entry.values[phone]||''));
+        if(seen.has(key)) throw new Error(`Row ${entry.line}: A customer with the same name and phone already exists or is repeated in this file. No rows were imported.`);
+        seen.add(key);
+      }
+      for(const entry of data) {
+        const row=entry.values;
         const res=await fetchApi(`${API}/customers`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:row[name].trim(),phone:phone<0?'':(row[phone]||'').trim(),address:address<0?'':(row[address]||'').trim()})});
         if(!res.ok) { const body=await res.json(); throw new Error(body.error||'Import failed'); }
         imported++;
       }
-      setNotice(`Imported ${imported} customer(s).`); setPage(1);
+      setNotice(`Import successful. ${imported} customer${imported === 1 ? '' : 's'} imported.`); setPage(1);
     } catch(e) { setError(`${e.message}${imported ? ` ${imported} customer(s) were imported before the error.` : ''}`); }
     finally { await load(); setImporting(false); }
   }
@@ -61,5 +81,5 @@ export default function RecordsPage({ title, endpoint, fields, note }) {
   const {sorted,sort,toggleSort}=useTableSort(filtered);
   const pages=Math.max(1,Math.ceil(filtered.length/10)), current=Math.min(page,pages), visible=sorted.slice((current-1)*10,current*10);
   const sortBy=field=>{toggleSort(field);setPage(1);};
-  return <div className="workspace-page">{pendingDelete&&<DeleteConfirmation name={pendingDelete.name} onCancel={()=>setPendingDelete(null)} onConfirm={()=>{const item=pendingDelete;setPendingDelete(null);remove(item);}}/>}<h1>{title}</h1>{note && <p className="workspace-note">{note}</p>}{error && <p role="alert" className="workspace-error">{error}</p>}{notice && <p role="status" className="workspace-note">{notice}</p>}<div className="record-actions page-create">{endpoint === 'customers' && <><button type="button" onClick={downloadTemplate}><ButtonIcon name="download"/>Download CSV template</button><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importCustomers}/><button type="button" disabled={importing} onClick={()=>fileRef.current?.click()}><ButtonIcon name="upload"/>{importing ? 'Importing...' : 'Import CSV'}</button></>}<button className="action-primary" onClick={()=>{setForm(empty);setEditing(null);setError('');setOpen(true);}}><ButtonIcon name="add"/>Add {title}</button></div>{open && <Modal title={`${editing?'Edit':'Add'} ${title}`} onClose={()=>{setOpen(false);setError('');}}>{error && <p role="alert" className="workspace-error">{error}</p>}<form className="record-form modal-form" onSubmit={submit}>{fields.map(f=><label key={f.name}><span>{f.label}{(f.required || (endpoint==='users' && f.name==='role_id')) && <span className="required-mark" aria-hidden="true"> *</span>}</span>{f.name==='role_id' && endpoint==='users'?<select required value={form.role_id} onChange={e=>setForm({...form,role_id:e.target.value})}><option value="">Select role</option>{roles.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>:f.options?<select value={form[f.name]} onChange={e=>setForm({...form,[f.name]:e.target.value})}>{f.options.map(x=><option key={x}>{x}</option>)}</select>:<input type={f.type||'text'} placeholder={f.type==='email'?'Enter email address':`Enter ${f.label.toLowerCase()}`} required={f.required} value={form[f.name]} onChange={e=>setForm({...form,[f.name]:e.target.value})} />}</label>)}{endpoint === 'users' && <label><span>{editing ? 'New password (leave blank to keep)' : 'Password'}{!editing && <span className="required-mark" aria-hidden="true"> *</span>}</span><input type="password" placeholder={editing?"Enter a new password (optional)":"Enter at least 12 characters"} minLength={12} maxLength={256} required={!editing} autoComplete="new-password" value={form.password||''} onChange={e=>setForm({...form,password:e.target.value})}/></label>}<div className="record-actions"><button className="action-primary"><ButtonIcon name={editing?'save':'add'}/>{editing?'Save changes':'Add '+title}</button><button type="button" onClick={()=>{setOpen(false);setEditing(null);setForm(empty);setError('');}}><ButtonIcon name="cancel"/>Cancel</button></div></form></Modal>}<div className="table-panel"><div className="table-toolbar"><label className="table-filter">Search {title.toLowerCase()}<span className="search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input placeholder="Search..." value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}} /></span></label>{endpoint === 'customers' && <label className="table-filter">Phone<span className="search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Phone number" value={phoneSearch} onChange={e=>{setPhoneSearch(e.target.value);setPage(1);}}/></span></label>}</div><div className="record-table"><table><thead><tr>{fields.map(f=><SortHeader key={f.name} label={f.label} field={f.name} sort={sort} onSort={sortBy}/>)}<th>Actions</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}>{fields.map(f=><td key={f.name}>{row[f.name]||'-'}</td>)}<td className="record-actions"><ActionIcon name="edit" label={`Edit ${title}`} onClick={()=>{setEditing(row.id);setForm(Object.fromEntries(fields.map(f=>[f.name,row[f.name]||''])));setError('');setOpen(true);}}/><ActionIcon name="delete" label={`Delete ${title}`} onClick={()=>setPendingDelete(row)}/></td></tr>)}{!filtered.length && <tr><td colSpan={fields.length+1}>No matching records.</td></tr>}</tbody></table></div><TablePagination page={current} pages={pages} total={filtered.length} pageSize={10} onPageChange={setPage}/></div></div>;
+  return <div className="workspace-page">{pendingDelete&&<DeleteConfirmation name={pendingDelete.name} onCancel={()=>setPendingDelete(null)} onConfirm={()=>{const item=pendingDelete;setPendingDelete(null);remove(item);}}/>}<h1>{title}</h1>{note && <p className="workspace-note">{note}</p>}{error && <div role="alert" className="workspace-error dismissible-error"><span>{error}</span><button type="button" aria-label="Dismiss error message" onClick={()=>setError('')}>&times;</button></div>}{notice && <div role="status" className="workspace-success"><span>{notice}</span><button type="button" aria-label="Dismiss success message" onClick={()=>setNotice('')}>&times;</button></div>}<div className="record-actions page-create">{endpoint === 'customers' && <><button type="button" onClick={downloadTemplate}><ButtonIcon name="download"/>CSV template</button><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importCustomers}/><button type="button" disabled={importing} onClick={()=>fileRef.current?.click()}><ButtonIcon name="upload"/>{importing ? 'Importing...' : 'Import CSV'}</button><button type="button" onClick={downloadCustomers} disabled={!items.length}><ButtonIcon name="download"/>Customer list</button></>}<button className="action-primary" onClick={()=>{setForm(empty);setEditing(null);setError('');setOpen(true);}}><ButtonIcon name="add"/>Add {title}</button></div>{open && <Modal title={`${editing?'Edit':'Add'} ${title}`} onClose={()=>{setOpen(false);setError('');}}>{error && <p role="alert" className="workspace-error">{error}</p>}<form className="record-form modal-form" onSubmit={submit}>{fields.map(f=><label key={f.name}><span>{f.label}{(f.required || (endpoint==='users' && f.name==='role_id')) && <span className="required-mark" aria-hidden="true"> *</span>}</span>{f.name==='role_id' && endpoint==='users'?<select required value={form.role_id} onChange={e=>setForm({...form,role_id:e.target.value})}><option value="">Select role</option>{roles.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>:f.options?<select value={form[f.name]} onChange={e=>setForm({...form,[f.name]:e.target.value})}>{f.options.map(x=><option key={x}>{x}</option>)}</select>:<input type={f.type||'text'} placeholder={f.type==='email'?'Enter email address':`Enter ${f.label.toLowerCase()}`} required={f.required} value={form[f.name]} onChange={e=>setForm({...form,[f.name]:e.target.value})} />}</label>)}{endpoint === 'users' && <label><span>{editing ? 'New password (leave blank to keep)' : 'Password'}{!editing && <span className="required-mark" aria-hidden="true"> *</span>}</span><input type="password" placeholder={editing?"Enter a new password (optional)":"Enter at least 12 characters"} minLength={12} maxLength={256} required={!editing} autoComplete="new-password" value={form.password||''} onChange={e=>setForm({...form,password:e.target.value})}/></label>}<div className="record-actions"><button className="action-primary"><ButtonIcon name={editing?'save':'add'}/>{editing?'Save changes':'Add '+title}</button><button type="button" onClick={()=>{setOpen(false);setEditing(null);setForm(empty);setError('');}}><ButtonIcon name="cancel"/>Cancel</button></div></form></Modal>}<div className="table-panel"><div className="table-toolbar"><label className="table-filter">Search {title.toLowerCase()}<span className="search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input placeholder="Search..." value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}} /></span></label>{endpoint === 'customers' && <label className="table-filter">Phone<span className="search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Phone number" value={phoneSearch} onChange={e=>{setPhoneSearch(e.target.value);setPage(1);}}/></span></label>}</div><div className="record-table"><table><thead><tr>{fields.map(f=><SortHeader key={f.name} label={f.label} field={f.name} sort={sort} onSort={sortBy}/>)}<th>Actions</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}>{fields.map(f=><td key={f.name}>{row[f.name]||'-'}</td>)}<td className="record-actions"><ActionIcon name="edit" label={`Edit ${title}`} onClick={()=>{setEditing(row.id);setForm(Object.fromEntries(fields.map(f=>[f.name,row[f.name]||''])));setError('');setOpen(true);}}/><ActionIcon name="delete" label={`Delete ${title}`} onClick={()=>setPendingDelete(row)}/></td></tr>)}{!filtered.length && <tr><td colSpan={fields.length+1}>No matching records.</td></tr>}</tbody></table></div><TablePagination page={current} pages={pages} total={filtered.length} pageSize={10} onPageChange={setPage}/></div></div>;
 }
