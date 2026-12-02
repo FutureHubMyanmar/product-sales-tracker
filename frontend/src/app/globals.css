@@ -276,6 +276,12 @@ button, input, select, textarea { font-family: inherit; }
 .sidebar-submenu { padding-left: 26px; }
 .sidebar-submenu .sidebar-link { padding: 9px 14px; font-size: var(--font-size-small); }
 .permissions { border: 1px solid var(--color-border); padding: 12px; border-radius: 8px; }
+.permission-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.product-status { display: inline-block; padding: 4px 9px; border: 1px solid transparent; border-radius: 4px; font-size: 0.75rem; font-weight: 500; line-height: 1.4; }
+.product-status.is-available { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+.product-status.is-sold { color: #9a3412; background: #ffedd5; border-color: #fed7aa; }
+.permission-badge { display: inline-block; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-primary-soft); color: var(--color-primary); font-size: 0.75rem; font-weight: 400; line-height: 1.4; }
+.permissions input[type="checkbox"] { accent-color: var(--color-primary); }
 .permissions legend { font-weight: 600; padding: 0 5px; }
 .permission-group { padding: 8px 0; border-bottom: 1px solid var(--color-border); }
 .permission-group:last-child { border: 0; }

@@ -30,8 +30,8 @@ export default function Sidebar({ onNavigate }) {
         <Link href="/" className={`sidebar-link ${pathname === '/' ? 'active' : ''}`} aria-current={pathname === '/' ? 'page' : undefined} onClick={onNavigate}>
           <NavIcon name="dashboard" /> Overview
         </Link>
-        <Link href="/customer" className={`sidebar-link ${pathname === '/customer' ? 'active' : ''}`} aria-current={pathname === '/customer' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Customer</Link>
         <Link href="/products" className={`sidebar-link ${pathname === '/products' ? 'active' : ''}`} aria-current={pathname === '/products' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product</Link>
+        <Link href="/customer" className={`sidebar-link ${pathname === '/customer' ? 'active' : ''}`} aria-current={pathname === '/customer' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Customer</Link>
         <Link href="/categories" className={`sidebar-link ${pathname === '/categories' ? 'active' : ''}`} aria-current={pathname === '/categories' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Category</Link>
         <button type="button" className={`sidebar-link sidebar-accordion ${pathname.startsWith('/user-management') ? 'section-active' : ''}`} aria-expanded={usersOpen} aria-controls="users-submenu" onClick={() => setUsersOpen(value => !value)}>
           <NavIcon name="users" /><span>User Management</span><svg className={`sidebar-chevron ${usersOpen ? 'is-open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
