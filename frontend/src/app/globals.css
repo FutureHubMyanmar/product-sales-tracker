@@ -190,6 +190,7 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
 .record-table td { font-size: 14px; }
 .record-table tbody tr:hover { background: var(--color-primary-soft); }
 .record-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--color-primary); cursor: pointer; }
+#products .record-table thead th:first-child input[type="checkbox"] { accent-color: white; }
 .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; color: var(--color-muted); font-size: 13px; }
 .pagination { display: flex; align-items: center; gap: 12px; }
 .pagination button { width: 30px; height: 30px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--color-primary); background: var(--color-surface); cursor: pointer; font-size: 20px; line-height: 1; }
@@ -344,7 +345,8 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .account-menu summary::-webkit-details-marker { display: none; }
 .account-menu summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 4px; }
 .account-dropdown { position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; min-width: 160px; padding: 6px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); box-shadow: 0 8px 25px #0002; }
-.account-dropdown a, .account-dropdown button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text); text-align: left; text-decoration: none; font-size: var(--font-size-small); cursor: pointer; }
+.account-dropdown a, .account-dropdown button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text); text-align: left; text-decoration: none; font-size: var(--font-size-small); cursor: pointer; }
+.account-dropdown svg { width: 18px; height: 18px; flex: none; }
 .account-dropdown a:hover, .account-dropdown button:hover, .account-dropdown a:focus-visible, .account-dropdown button:focus-visible { background: var(--color-primary-soft); color: var(--color-primary); }
 .profile-card { max-width: 500px; padding: 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 7px; }
 .profile-card dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
@@ -410,3 +412,8 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .breadcrumbs a:hover { color: var(--color-primary); }
 .breadcrumbs [aria-current="page"] { color: var(--color-text); font-weight: 600; }
 @media (max-width: 600px) { .account-bar { flex-wrap: wrap; } .breadcrumbs { flex: 1 1 100%; } }
+
+.delete-confirmation { margin-top: 20px; }
+.delete-confirm-dialog .dialog-heading h2 { font-weight: 500; }
+.delete-confirmation .record-actions { justify-content: flex-end; margin-top: 20px; }
+.record-actions .delete-confirm-button { background: #b42318; border-color: #b42318; color: #fff; }

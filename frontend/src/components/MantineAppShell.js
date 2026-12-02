@@ -65,8 +65,8 @@ export default function MantineAppShell({ children }) {
               <span>{user.name}</span>
             </summary>
             <div className="account-dropdown">
-              <Link href="/profile" onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>Profile</Link>
-              <button type="button" onClick={logout}>Sign out</button>
+              <Link href="/profile" onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>Profile</Link>
+              <button type="button" onClick={logout}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17v3H4V4h6v3M14 8l4 4-4 4M8 12h10"/></svg>Sign out</button>
             </div>
           </details>
         </div>
