@@ -18,6 +18,9 @@ function NavIcon({ name }) {
 export default function Sidebar({ onNavigate }) {
   const pathname = usePathname();
   const [usersOpen, setUsersOpen] = useState(() => pathname.startsWith('/user-management'));
+  const inSettings = ['/settings', '/suppliers', '/categories', '/product-models'].some(path => pathname === path || pathname.startsWith(path + '/'));
+  const [settingsOpen, setSettingsOpen] = useState(inSettings);
+  useEffect(() => { if (inSettings) setSettingsOpen(true); }, [inSettings]);
   useEffect(() => { if (pathname.startsWith('/user-management')) setUsersOpen(true); }, [pathname]);
   return (
     <>
@@ -30,10 +33,15 @@ export default function Sidebar({ onNavigate }) {
         <Link href="/" className={`sidebar-link ${pathname === '/' ? 'active' : ''}`} aria-current={pathname === '/' ? 'page' : undefined} onClick={onNavigate}>
           <NavIcon name="dashboard" /> Overview
         </Link>
+        <button type="button" className={`sidebar-link sidebar-accordion ${inSettings ? 'section-active' : ''}`} aria-expanded={settingsOpen} aria-controls="settings-submenu" onClick={() => setSettingsOpen(value => !value)}>
+          <NavIcon name="settings" /><span>Master Setting</span><svg className={`sidebar-chevron ${settingsOpen ? 'is-open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div id="settings-submenu" className="sidebar-submenu" hidden={!settingsOpen}>
+          <Link href="/suppliers" className={`sidebar-link ${pathname === '/suppliers' ? 'active' : ''}`} aria-current={pathname === '/suppliers' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Supplier</Link>
+          <Link href="/categories" className={`sidebar-link ${pathname === '/categories' ? 'active' : ''}`} aria-current={pathname === '/categories' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Category</Link>
+          <Link href="/product-models" className={`sidebar-link ${pathname === '/product-models' ? 'active' : ''}`} aria-current={pathname === '/product-models' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Model</Link>
+        </div>
         <Link href="/customer" className={`sidebar-link ${pathname === '/customer' ? 'active' : ''}`} aria-current={pathname === '/customer' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Customer</Link>
-        <Link href="/suppliers" className={`sidebar-link ${pathname === '/suppliers' ? 'active' : ''}`} aria-current={pathname === '/suppliers' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Supplier</Link>
-        <Link href="/categories" className={`sidebar-link ${pathname === '/categories' ? 'active' : ''}`} aria-current={pathname === '/categories' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Category</Link>
-        <Link href="/product-models" className={`sidebar-link ${pathname === '/product-models' ? 'active' : ''}`} aria-current={pathname === '/product-models' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Model</Link>
         <Link href="/products" className={`sidebar-link ${pathname === '/products' ? 'active' : ''}`} aria-current={pathname === '/products' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product</Link>
         <Link href="/sales" className={`sidebar-link ${pathname === '/sales' ? 'active' : ''}`} aria-current={pathname === '/sales' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Sale</Link>
         <button type="button" className={`sidebar-link sidebar-accordion ${pathname.startsWith('/user-management') ? 'section-active' : ''}`} aria-expanded={usersOpen} aria-controls="users-submenu" onClick={() => setUsersOpen(value => !value)}>
@@ -43,7 +51,7 @@ export default function Sidebar({ onNavigate }) {
           <Link href="/user-management" className={`sidebar-link ${pathname === '/user-management' ? 'active' : ''}`} aria-current={pathname === '/user-management' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />User List</Link>
           <Link href="/user-management/roles" className={`sidebar-link ${pathname === '/user-management/roles' ? 'active' : ''}`} aria-current={pathname === '/user-management/roles' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="roles" />Role &amp; Permission</Link>
         </div>
-        <Link href="/settings" className={`sidebar-link ${pathname === '/settings' ? 'active' : ''}`} aria-current={pathname === '/settings' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="settings" />Setting</Link>
+
       </nav>
 
     </>
