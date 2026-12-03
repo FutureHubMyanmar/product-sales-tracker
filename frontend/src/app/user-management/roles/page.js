@@ -7,7 +7,7 @@ import ButtonIcon from '../../../components/ButtonIcon';
 import TablePagination from '../../../components/TablePagination';
 import {useTableSort,SortHeader} from '../../../components/TableSort';
 const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5001/api';
-const groups={Customers:['read','create','update','delete'],Products:['read','create','update','delete','sale'],Categories:['read','create','update','delete'],Users:['read','create','update','delete'],Roles:['manage']};
+const groups={Suppliers:['read','create','update','delete'],Customers:['read','create','update','delete'],Products:['read','create','update','delete','sale'],Categories:['read','create','update','delete'],Users:['read','create','update','delete'],Roles:['manage']};
 export default function Roles(){
  const [roles,setRoles]=useState([]),[name,setName]=useState(''),[permissions,setPermissions]=useState([]),[editing,setEditing]=useState(null),[open,setOpen]=useState(false),[error,setError]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1);
  const [pendingDelete,setPendingDelete]=useState(null);

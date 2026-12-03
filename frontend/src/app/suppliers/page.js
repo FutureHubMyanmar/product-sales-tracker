@@ -1,0 +1,2 @@
+import RecordsPage from '../../components/RecordsPage';
+export default function Page(){return <RecordsPage title="Supplier" endpoint="suppliers" note="Manage suppliers and warranty durations in months (12 months = 1 year)." fields={[{name:'name',label:'Supplier name',required:true},{name:'phone',label:'Phone number',required:true},{name:'address',label:'Address',required:true},{name:'warranty_months',label:'Warranty duration (months)',type:'number',min:1,max:1200,step:1,required:true}]} />;}

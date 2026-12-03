@@ -31,6 +31,7 @@ export default function Sidebar({ onNavigate }) {
           <NavIcon name="dashboard" /> Overview
         </Link>
         <Link href="/customer" className={`sidebar-link ${pathname === '/customer' ? 'active' : ''}`} aria-current={pathname === '/customer' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Customer</Link>
+        <Link href="/suppliers" className={`sidebar-link ${pathname === '/suppliers' ? 'active' : ''}`} aria-current={pathname === '/suppliers' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="customer" />Supplier</Link>
         <Link href="/categories" className={`sidebar-link ${pathname === '/categories' ? 'active' : ''}`} aria-current={pathname === '/categories' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Category</Link>
         <Link href="/product-models" className={`sidebar-link ${pathname === '/product-models' ? 'active' : ''}`} aria-current={pathname === '/product-models' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product Model</Link>
         <Link href="/products" className={`sidebar-link ${pathname === '/products' ? 'active' : ''}`} aria-current={pathname === '/products' ? 'page' : undefined} onClick={onNavigate}><NavIcon name="product" />Product</Link>
