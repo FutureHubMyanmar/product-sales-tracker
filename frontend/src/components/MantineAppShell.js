@@ -34,7 +34,7 @@ export default function MantineAppShell({ children }) {
     return () => clearInterval(timer);
   }, []);
 
-  const breadcrumbLabels = {'/products':'Product', '/customer':'Customer', '/categories':'Product Category', '/user-management':'User List', '/user-management/roles':'Role & Permission', '/settings':'Setting', '/profile':'Profile'};
+  const breadcrumbLabels = {'/products':'Product', '/customer':'Customer', '/categories':'Product Category', '/product-models':'Product Model', '/user-management':'User List', '/user-management/roles':'Role & Permission', '/settings':'Setting', '/profile':'Profile'};
 
   if (pathname === '/login') return <main>{children}</main>;
   if (!authReady) return <main className="auth-message">Checking session...</main>;

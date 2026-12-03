@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS product_models (id SERIAL PRIMARY KEY, name VARCHAR(150) NOT NULL UNIQUE);
+ALTER TABLE products ADD COLUMN IF NOT EXISTS model_id INTEGER REFERENCES product_models(id) ON DELETE RESTRICT;
+CREATE INDEX IF NOT EXISTS products_model_id_idx ON products(model_id);
