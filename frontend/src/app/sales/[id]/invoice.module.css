@@ -1,0 +1,40 @@
+.page { padding: 28px; max-width: 1040px; margin: 0 auto; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.back { color: var(--color-muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back:hover { color: var(--color-primary); }
+.print { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; padding: 10px 16px; background: var(--color-primary); color: white; font-size: 14px; font-weight: 600; cursor: pointer; }
+.message { padding: 32px; background: #fff; border: 1px solid var(--color-border); border-radius: 8px; }
+.sheet { display: flex; flex-direction: column; background: #fff; color: #1b1b1b; max-width: 800px; min-height: 900px; margin: 0 auto; padding: 70px 76px; box-shadow: 0 4px 24px #22163612; border: 1px solid #e8e8e8; }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.header h1 { font-family: Arial, sans-serif; font-size: clamp(32px,4vw,44px); font-weight: 800; line-height: 1; letter-spacing: 0; text-align: right; margin-bottom: 16px; }
+.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; font-size: 16px; letter-spacing: 1px; font-weight: 700; }
+.invoiceHeading { text-align: right; }
+.brand img { width: 90px; height: 90px; object-fit: contain; }
+.eyebrow { color: #777; font-size: 9px; letter-spacing: 2px; text-align: right; margin-bottom: 10px; }
+.metadata { display: flex; justify-content: flex-start; align-items: flex-start; gap: 24px; margin: 60px 0 50px; font-size: 13px; }
+.caption { color: #777; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; margin-bottom: 10px; }
+.billTo strong { display: block; font-size: 15px; margin-bottom: 6px; }
+.billTo p:not(.caption) { color: #555; line-height: 1.6; overflow-wrap: anywhere; }
+.invoiceInfo { text-align: right; min-width: 170px; }
+.invoiceInfo p { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 10px; }
+.invoiceInfo span { color: #777; }
+.tableWrap { overflow-x: auto; }
+.sheet .table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.table th:first-child { width: 8%; }
+.table th:nth-child(2) { width: 32%; }
+.table th:nth-child(3) { width: 10%; }
+.table th:nth-child(4), .table th:nth-child(5) { width: 25%; }
+.table td { overflow-wrap: anywhere; }
+.table th, .table td { padding: 10px 8px; border: 1px solid #aaa; text-align: left; white-space: normal; }
+.table td:nth-child(2) span { display: block; color: #888; font-size: 11px; margin-top: 4px; }
+.summary { width: min(260px,100%); margin: 24px 0 0 auto; font-size: 13px; }
+.summary > div { display: flex; justify-content: space-between; padding: 10px 12px; }
+.summary .total { background: transparent; color: #777; font-size: 15px; padding: 13px 12px; }
+.shopFooter { margin-top: auto; padding-top: 48px; text-align: center; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.shopFooter strong { font-size: 13px; }
+.footer { margin-top: 96px; color: #777; font-size: 12px; }
+.thanks { font-family: Georgia, serif; font-style: italic; font-size: 27px; color: #333; margin-bottom: 10px; }
+@media (max-width: 600px) { .page { padding: 16px; } .sheet { padding: 32px 24px; min-height: 0; } .metadata { margin: 48px 0 32px; flex-wrap: wrap; } .invoiceInfo { text-align: left; } .footer { margin-top: 64px; } }
+@media print { .page { padding: 0; max-width: none; } .toolbar { display: none; } .sheet { box-shadow: none; border: 0; min-height: 250mm; padding: 0 !important; } .shopFooter { break-inside: avoid; } }
+
+@media (max-width: 600px) { .table { font-size: 11px; } .table th, .table td { padding: 10px 4px; } }

@@ -13,7 +13,7 @@ export function useTableSort(rows) {
     const result = String(left).localeCompare(String(right), undefined, {numeric: true, sensitivity: 'base'});
     return sort.direction === 'asc' ? result : -result;
   }) : rows;
-  return {sorted, sort, toggleSort};
+  return {sorted, sort, toggleSort, resetSort: () => setSort({key: null, direction: 'asc'})};
 }
 export function SortHeader({label, field, sort, onSort}) {
   const active = sort.key === field;
