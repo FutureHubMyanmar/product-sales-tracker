@@ -55,9 +55,9 @@ export default function MantineAppShell({ children }) {
       <main className="admin-main">
         <div className="account-bar">
           <nav className="breadcrumbs" aria-label="Breadcrumb"><ol><li>{pathname === '/' ? <span aria-current="page">Overview</span> : <Link href="/">Overview</Link>}</li>{pathname.startsWith('/user-management/') && <li><Link href="/user-management">User Management</Link></li>}{pathname !== '/' && <li aria-current="page">{breadcrumbLabels[pathname] || 'Page'}</li>}</ol></nav>
-          <div className="navbar-clock" aria-label="Current local time">
+          <div className="navbar-clock" aria-label="Current Myanmar time">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time dateTime={time ? time.toISOString() : undefined}>{time ? time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--'}</time>
+            <time dateTime={time ? time.toISOString() : undefined}>{time ? `${time.toLocaleDateString('en-US', { timeZone: 'Asia/Yangon', weekday: 'short', month: 'short', day: 'numeric' })} | ${time.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} MMT` : '---, --- -- | --:--:-- -- MMT'}</time>
           </div>
           <details className="account-menu">
             <summary className="account-link" aria-label={`Account menu for ${user.name}`}>
