@@ -18,8 +18,8 @@ const warrantyValues = body => {
  const from=body.warranty_from || null, to=body.warranty_to || null;
  if (!from && !to) return [null,null,null];
  const valid=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+'T00:00:00Z')) && new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
- if (!valid(from) || !valid(to) || to < from) {const e=new Error('Enter valid warranty dates with To Date on or after From Date');e.status=400;throw e;}
- return [from,to,Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000)];
+ if ((from && !valid(from)) || (to && !valid(to)) || (from && to && to < from)) {const e=new Error('Enter valid warranty dates with Expired Date on or after Start Sale Date');e.status=400;throw e;}
+ return [from,to,from && to ? Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000) : null];
 };
 const missing = (res, result) => result.rowCount ? res.json(result.rows[0]) : res.status(404).json({error:'Record not found'});
 const cookieOptions={httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/',maxAge:8*60*60*1000};
