@@ -452,3 +452,9 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .sale-new-customer:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .sale-new-customer .button-icon { width: 16px; height: 16px; }
 .sale-dialog .record-actions { justify-content: flex-end; }
+
+.product-price-row { display: flex; gap: 12px; }
+.product-price-row label { flex: 1 1 0; min-width: 0; }
+@media (max-width: 480px) { .product-price-row { flex-wrap: wrap; } .product-price-row label { flex-basis: 100%; } }
+
+.form-dialog.product-form-dialog { width: min(720px, calc(100% - 32px)); border-radius: 7px; }

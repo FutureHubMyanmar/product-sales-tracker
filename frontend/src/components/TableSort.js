@@ -10,7 +10,7 @@ export function useTableSort(rows) {
     const left = a[sort.key], right = b[sort.key];
     if (left == null || left === '') return right == null || right === '' ? 0 : 1;
     if (right == null || right === '') return -1;
-    const result = String(left).localeCompare(String(right), undefined, {numeric: true, sensitivity: 'base'});
+    const result = ['purchase_price', 'sale_price'].includes(sort.key) ? Number(left) - Number(right) : String(left).localeCompare(String(right), undefined, {numeric: true, sensitivity: 'base'});
     return sort.direction === 'asc' ? result : -result;
   }) : rows;
   return {sorted, sort, toggleSort, resetSort: () => setSort({key: null, direction: 'asc'})};

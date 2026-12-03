@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS products (
     category VARCHAR(100) NOT NULL DEFAULT 'CCTV',
     product_code VARCHAR(50) NOT NULL UNIQUE,
     product_name VARCHAR(150) DEFAULT NULL,
+    purchase_price NUMERIC(12,2) CHECK (purchase_price >= 0),
+    sale_price NUMERIC(12,2) CHECK (sale_price >= 0),
     status product_status DEFAULT 'AVAILABLE',
     customer_name VARCHAR(150) DEFAULT NULL,
     remark TEXT DEFAULT NULL,
