@@ -3,6 +3,7 @@ const { Pool } = require('pg');
 const cors = require('cors');
 const crypto = require('crypto');
 const {hashPassword,verifyPassword}=require('./auth');
+const { seedAdmin } = require('./seed-admin');
 require('dotenv').config();
 const app = express();
 const allowedOrigins=(process.env.FRONTEND_ORIGINS||'http://localhost:3000,http://localhost:3001').split(',').map(x=>x.trim());
@@ -70,12 +71,38 @@ const userValues = b => [required(b.name,'Name'),required(b.email,'Email').toLow
 app.post('/api/users',asyncRoute(async(req,res)=>{const password=await hashPassword(req.body.password).catch(e=>{e.status=400;throw e;});const r=await pool.query('INSERT INTO app_users(name,email,role_id,role,password_hash) SELECT $1,$2,id,name,$4 FROM roles WHERE id=$3 RETURNING id,name,email,role,role_id',[...userValues(req.body),password]);if(!r.rowCount)return res.status(400).json({error:'Select a valid role'});res.status(201).json(r.rows[0]);}));
 app.put('/api/users/:id',asyncRoute(async(req,res)=>{const password=req.body.password ? await hashPassword(req.body.password).catch(e=>{e.status=400;throw e;}) : null;const r=await pool.query('UPDATE app_users SET name=$1,email=$2,role_id=r.id,role=r.name,password_hash=COALESCE($5,app_users.password_hash) FROM roles r WHERE r.id=$3 AND app_users.id=$4 RETURNING app_users.id,app_users.name,app_users.email,app_users.role,app_users.role_id',[...userValues(req.body),id(req.params.id),password]);if(r.rowCount&&password)await pool.query('DELETE FROM auth_sessions WHERE user_id=$1',[id(req.params.id)]);if(!r.rowCount)return res.status(400).json({error:'User or role not found'});res.json(r.rows[0]);}));
 app.delete('/api/users/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM app_users WHERE id=$1 RETURNING id',[id(req.params.id)]))));
-app.get('/api/sales',asyncRoute(async(req,res)=>res.json((await pool.query('SELECT id,customer_name,sold_at,total FROM sales ORDER BY id DESC')).rows)));
+app.get('/api/sales', asyncRoute(async (req, res) => {
+  const result = await pool.query(`
+    SELECT s.id, s.customer_name, s.sold_at, s.total,
+      COALESCE(json_agg(json_build_object(
+        'product_code', i.product_code,
+        'supplier_until', p.warranty_to,
+        'customer_until', i.customer_warranty_until
+      ) ORDER BY i.id) FILTER (WHERE i.id IS NOT NULL), '[]'::json) AS warranties
+    FROM sales s
+    LEFT JOIN sale_items i ON i.sale_id = s.id
+    LEFT JOIN products p ON p.id = i.product_id
+    GROUP BY s.id
+    ORDER BY s.id DESC
+  `);
+  res.json(result.rows);
+}));
 app.get('/api/sales/:id',asyncRoute(async(req,res)=>{const sale=await pool.query('SELECT * FROM sales WHERE id=$1',[id(req.params.id)]);if(!sale.rowCount)return res.status(404).json({error:'Sale not found'});const items=await pool.query('SELECT product_code,product_name,unit_price FROM sale_items WHERE sale_id=$1 ORDER BY id',[sale.rows[0].id]);res.json({...sale.rows[0],items:items.rows});}));
 app.post('/api/sales',asyncRoute(async(req,res)=>{
  const customerId=id(req.body.customer_id), items=req.body.items;
  if(!customerId || !Array.isArray(items) || items.length<1 || items.length>200) return res.status(400).json({error:'Select a customer and at least one product'});
- const parsed=items.map(item=>{const code=required(item.product_code,'Barcode');const price=String(item.unit_price??'').trim();if(!/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(price)){const e=new Error('Enter a valid price with up to two decimal places');e.status=400;throw e;}return {code,price};});
+ const parsed = items.map(item => {
+  const code = required(item?.product_code, 'Barcode');
+  const price = productPrice(item.unit_price, 'Price');
+  if (price === null) required('', 'Price');
+  const months = String(item.customer_warranty_months ?? '').trim();
+  if (months && (!/^\d{1,4}$/.test(months) || Number(months) < 1 || Number(months) > 1200)) {
+   const error = new Error('Customer warranty must be a whole number from 1 to 1200 months');
+   error.status = 400;
+   throw error;
+  }
+  return { code, price, warrantyMonths: months ? Number(months) : null };
+ });
  if(new Set(parsed.map(item=>item.code)).size!==parsed.length)return res.status(400).json({error:'Each barcode can only be added once'});
  const c=await pool.connect();try{
   await c.query('BEGIN');
@@ -83,7 +110,15 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
   const products=await c.query('SELECT id,product_code,product_name,status FROM products WHERE product_code = ANY($1::text[]) ORDER BY id FOR UPDATE',[parsed.map(item=>item.code)]);
   if(products.rowCount!==parsed.length || products.rows.some(product=>product.status!=='AVAILABLE')){const e=new Error('One or more products are unavailable or the barcode was not found');e.status=409;throw e;}
   const cust=customer.rows[0];const sale=(await c.query('INSERT INTO sales(customer_id,customer_name,customer_phone,customer_address,total) VALUES($1,$2,$3,$4,0) RETURNING *',[cust.id,cust.name,cust.phone,cust.address])).rows[0];
-  for(const item of parsed){const product=products.rows.find(p=>p.product_code===item.code);await c.query('INSERT INTO sale_items(sale_id,product_id,product_code,product_name,unit_price) VALUES($1,$2,$3,$4,$5)',[sale.id,product.id,product.product_code,product.product_name||'',item.price]);}
+  for (const item of parsed) {
+   const product = products.rows.find(row => row.product_code === item.code);
+   await c.query(`
+     INSERT INTO sale_items(sale_id, product_id, product_code, product_name, unit_price, customer_warranty_until)
+     SELECT id, $2, $3, $4, $5,
+       ((sold_at AT TIME ZONE 'Asia/Yangon')::date + make_interval(months => $6::integer))::date
+     FROM sales WHERE id = $1
+   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths]);
+  }
   await c.query("UPDATE products SET status='SOLD',customer_id=$1,customer_name=$2,sold_date=$3 WHERE id=ANY($4::integer[])",[cust.id,cust.name,sale.sold_at,products.rows.map(product=>product.id)]);
   const updated=await c.query('UPDATE sales SET total=(SELECT COALESCE(SUM(unit_price),0) FROM sale_items WHERE sale_id=$1) WHERE id=$1 RETURNING *',[sale.id]);
   const rows=await c.query('SELECT product_code,product_name,unit_price FROM sale_items WHERE sale_id=$1 ORDER BY id',[sale.id]);await c.query('COMMIT');res.status(201).json({...updated.rows[0],items:rows.rows});
@@ -96,4 +131,22 @@ app.put('/api/products/:id',asyncRoute(async(req,res)=>{const hasWarranty=Object
 app.put('/api/products/:id/sale',asyncRoute(async(req,res)=>{if(!['SOLD','AVAILABLE'].includes(req.body.status)) return res.status(400).json({error:'Invalid status'}); if(req.body.status==='SOLD'){const r=await pool.query("UPDATE products SET status='SOLD',customer_id=c.id,customer_name=c.name,sold_date=NOW() FROM customers c WHERE products.id=$1 AND c.id=$2 AND products.status='AVAILABLE' RETURNING products.*",[id(req.params.id),id(req.body.customer_id)]); if(!r.rowCount)return res.status(400).json({error:'Product must be available and a valid customer must be selected'}); return res.json(r.rows[0]);} missing(res,await pool.query("UPDATE products SET status='AVAILABLE',customer_id=NULL,customer_name=NULL,sold_date=NULL WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM sale_items WHERE product_id=products.id) RETURNING *",[id(req.params.id)]));}));
 app.delete('/api/products/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM products WHERE id=$1 RETURNING id',[id(req.params.id)]))));
 app.use((err,req,res,next)=>{console.error(err); if(err.code==='23505') return res.status(409).json({error:'This value already exists'}); if(err.code==='23503') return res.status(409).json({error:'This record is in use and cannot be deleted'}); res.status(err.status||500).json({error:err.status?err.message:'Server error'});});
-const PORT=process.env.PORT||5000; app.listen(PORT,()=>console.log(`Backend running on http://localhost:${PORT}`));
+async function start() {
+  if (process.env.SEED_ADMIN === 'true') {
+    const created = await seedAdmin(pool, {
+      name: process.env.ADMIN_NAME,
+      email: process.env.ADMIN_EMAIL,
+      password: process.env.ADMIN_PASSWORD,
+    });
+    console.log(created ? 'Admin account created.' : 'Admin seeding skipped because a login already exists.');
+  }
+
+  const port = process.env.PORT || 5000;
+  app.listen(port, () => console.log(`Backend running on http://localhost:${port}`));
+}
+
+start().catch(async (error) => {
+  console.error('Admin seeding failed:', error.code || error.message);
+  process.exitCode = 1;
+  await pool.end();
+});

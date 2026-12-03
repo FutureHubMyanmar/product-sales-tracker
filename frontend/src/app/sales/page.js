@@ -6,6 +6,38 @@ import {ActionIcon} from '../../components/Modal';
 import {useTableSort,SortHeader} from '../../components/TableSort';
 import ButtonIcon from '../../components/ButtonIcon';
 import TablePagination from '../../components/TablePagination';
+import styles from './sale-warranty.module.css';
+
+const calendarDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Yangon',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function WarrantyResults({items = [], field}) {
+  if (!items.length) return 'Not recorded';
+  const parts = Object.fromEntries(calendarDate.formatToParts(new Date()).map(({type, value}) => [type, value]));
+  const today = Date.parse(`${parts.year}-${parts.month}-${parts.day}`);
+
+  return <ul className={styles.results}>{items.map(item => {
+    const expiry = item[field];
+    const daysLeft = expiry ? (Date.parse(expiry) - today) / 86400000 : null;
+    const status = daysLeft === null ? 'Not recorded'
+      : daysLeft < 0 ? 'Expired'
+      : daysLeft === 0 ? 'Expires today'
+      : daysLeft <= 30 ? 'Expiring soon'
+      : 'Active';
+    const uncovered = field === 'customer_until' && expiry && item.supplier_until && expiry > item.supplier_until;
+
+    return <li key={item.product_code}>
+      {items.length > 1 && <span className={styles.barcode}>{item.product_code}</span>}
+      <strong className={daysLeft !== null && daysLeft <= 30 ? styles.warning : undefined}>{status}</strong>
+      {expiry && <time dateTime={expiry}> · {expiry}</time>}
+      {uncovered && <div className={styles.warning}>Extends past supplier warranty</div>}
+    </li>;
+  })}</ul>;
+}
 
 const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5001/api';
 const invoiceNumber=id=>`INV-${String(id).padStart(6,'0')}`;
@@ -33,7 +65,7 @@ export default function SalesPage(){
  <DateFilter label="From Date" value={fromDate} onChange={value=>{setFromDate(value);setPage(1);}} />
  <DateFilter label="To Date" value={toDate} onChange={value=>{setToDate(value);setPage(1);}} />
  <div className="record-actions"><button type="button" onClick={resetFilters} style={{color:'#e03131'}} aria-label="Clear all filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.35 5.65"/><path d="M20 4v7h-7"/></svg>Reset filters</button></div>
- </div><div className="record-table"><table><thead><tr><th>No.</th>{[['id','Invoice'],['sold_at','Sale date'],['customer_name','Customer'],['total','Total']].map(([field,label])=><SortHeader key={field} field={field} label={label} sort={sort} onSort={sortBy}/>)}<th>Actions</th></tr></thead><tbody>{visible.map((row,index)=><tr key={row.id}><td>{(current-1)*10+index+1}</td><td>{invoiceNumber(row.id)}</td><td>{date(row.sold_at)}</td><td>{row.customer_name}</td><td>{money(row.total)}</td><td className="record-actions"><ActionIcon name="view" label="View sale details" onClick={()=>router.push(`/sales/${row.id}/details`)}/><button type="button" className="icon-action" title="View invoice" aria-label="View invoice" onClick={()=>router.push(`/sales/${row.id}`)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg></button></td></tr>)}{!visible.length&&<tr><td colSpan="6">No matching sales found.</td></tr>}</tbody></table></div><TablePagination page={current} pages={pages} total={filtered.length} pageSize={10} onPageChange={setPage}/></div>
+ </div><div className="record-table"><table><thead><tr><th>No.</th>{[['id','Invoice'],['sold_at','Sale date'],['customer_name','Customer'],['total','Total']].map(([field,label])=><SortHeader key={field} field={field} label={label} sort={sort} onSort={sortBy}/>)}<th>Supplier warranty</th><th>Customer warranty</th><th>Actions</th></tr></thead><tbody>{visible.map((row,index)=><tr key={row.id}><td>{(current-1)*10+index+1}</td><td>{invoiceNumber(row.id)}</td><td>{date(row.sold_at)}</td><td>{row.customer_name}</td><td>{money(row.total)}</td><td><WarrantyResults items={row.warranties} field="supplier_until"/></td><td><WarrantyResults items={row.warranties} field="customer_until"/></td><td className="record-actions"><ActionIcon name="view" label="View sale details" onClick={()=>router.push(`/sales/${row.id}/details`)}/><button type="button" className="icon-action" title="View invoice" aria-label="View invoice" onClick={()=>router.push(`/sales/${row.id}`)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg></button></td></tr>)}{!visible.length&&<tr><td colSpan="8">No matching sales found.</td></tr>}</tbody></table></div><TablePagination page={current} pages={pages} total={filtered.length} pageSize={10} onPageChange={setPage}/></div>
 
  </div>;
 }
