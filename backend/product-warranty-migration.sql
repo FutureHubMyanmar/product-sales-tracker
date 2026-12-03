@@ -1,0 +1,3 @@
+﻿ALTER TABLE products ADD COLUMN IF NOT EXISTS warranty_from DATE;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS warranty_to DATE;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS real_warranty_days INTEGER;

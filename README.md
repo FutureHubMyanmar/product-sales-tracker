@@ -46,3 +46,5 @@ To reset an administrator password locally, run `node setup-admin.js --reset` in
 For a frontend origin other than localhost ports 3000 or 3001, set `FRONTEND_ORIGINS` in backend `.env` to a comma-separated list of trusted exact origins. The frontend and API must use the same host name (for example, localhost for both). Production requires HTTPS and `NODE_ENV=production` for secure cookies. The built-in login rate limit is per process and is not a substitute for a shared rate limiter when deploying multiple instances.
 
 For product purchase and sale prices, run `backend/product-prices-migration.sql` on the PostgreSQL database when upgrading an existing installation.
+
+For product warranty dates and duration, run `backend/product-warranty-migration.sql` on the PostgreSQL database when upgrading an existing installation.
