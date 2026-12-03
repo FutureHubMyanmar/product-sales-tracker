@@ -434,3 +434,12 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .delete-confirm-dialog .dialog-heading h2 { font-weight: 500; }
 .delete-confirmation .record-actions { justify-content: flex-end; margin-top: 20px; }
 .record-actions .delete-confirm-button { background: #b42318; border-color: #b42318; color: #fff; }
+
+.sale-entry-dialog { width: min(900px, calc(100vw - 32px)); }
+.sale-barcode-input { display: flex; gap: 8px; }
+.sale-barcode-input input { flex: 1; min-width: 0; }
+.sale-barcode-input button { border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); color: var(--color-primary); padding: 0 16px; cursor: pointer; }
+.sale-items { overflow-x: auto; }
+.sale-items input { width: 120px; min-width: 90px; }
+.sale-grand-total { text-align: right; font-size: 18px; }
+.invoice-preview p { margin: 8px 0; }
