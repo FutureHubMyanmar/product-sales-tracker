@@ -12,4 +12,51 @@
 .page .form .addButton { border-color: var(--color-primary); }
 .cancel { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-text); font-size: var(--font-size-small); text-decoration: none; }
 .cancel[aria-disabled='true'] { opacity: .5; pointer-events: none; }
+.form :global(.sale-items) td { padding-block: 8px; }
+.form :global(.sale-items) input[type='number'],
+.form :global(.sale-items) :global(.warranty-date-field) > input[type='text'],
+.warrantyTrigger {
+  box-sizing: border-box;
+  height: 34px;
+  padding: 4px 10px;
+}
+.warrantyLimit { margin-top: 2px; color: var(--color-muted); font-size: 10px; }
+.warrantyTrigger {
+  width: 120px;
+  border: 1px solid var(--color-filter-border);
+  text-align: left;
+}
+.form .warrantyTrigger,
+.page .form :global(.sale-items) :global(.warranty-date-field) > input[type='text'] {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+}
+.form .warrantyTrigger:enabled,
+.page .form :global(.sale-items) :global(.warranty-date-field) > input[type='text']:enabled {
+  cursor: pointer;
+}
+.warrantyCalendar {
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.warrantyCalendar::backdrop { background: rgb(0 0 0 / 25%); }
+.calendarHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendarDays { display: grid; grid-template-columns: repeat(7, 2rem); gap: 2px; margin: 8px 0; text-align: center; }
+.calendarDays button, .calendarHeading button { padding: 4px; border-radius: 4px; }
+.warrantyCalendar button:enabled { cursor: pointer; }
+.calendarDays button[aria-pressed='true'] { outline: 1px solid var(--color-primary); }
+.calendarDays button:disabled, .calendarHeading button:disabled { opacity: .4; cursor: default; }
+.supplierExpiryDay { color: #c92a2a; font-weight: 600; }
+.calendarDays button.supplierExpiryDay {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: #c92a2a;
+  color: #fff;
+}
 @media (max-width: 600px) { .page { padding: 16px; } .header { flex-wrap: wrap; } .page .form { padding: 16px; } .page :global(.sale-customer-row) { flex-wrap: wrap; } .page :global(.sale-customer-row) > label { flex-basis: 100%; } }

@@ -1,4 +1,5 @@
 'use client';
+import invoiceNumber from '../invoiceNumber';
 
 import {useEffect,useState} from 'react';
 import {useParams,useRouter} from 'next/navigation';
@@ -8,7 +9,6 @@ import styles from './invoice.module.css';
 
 const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5001/api';
 const money=value=>Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const invoiceNumber=id=>`INV-${String(id).padStart(6,'0')}`;
 const date=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'-':d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});};
 
 export default function InvoicePage(){

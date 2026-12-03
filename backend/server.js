@@ -15,11 +15,14 @@ const clean = value => typeof value === 'string' ? value.trim() : '';
 const id = value => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const required = (value, label) => { const v = clean(value); if (!v) { const e = new Error(`${label} is required`); e.status = 400; throw e; } return v; };
 const productPrice = (value, label) => { if (value == null || value === '') return null; const text = String(value).trim(); if (!/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(text)) { const e = new Error(`${label} must be a non-negative amount with up to two decimal places`); e.status = 400; throw e; } return text; };
+const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+ && !Number.isNaN(Date.parse(value + 'T00:00:00Z'))
+ && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value
+ && !value.startsWith('0000-');
 const warrantyValues = body => {
  const from=body.warranty_from || null, to=body.warranty_to || null;
  if (!from && !to) return [null,null,null];
- const valid=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+'T00:00:00Z')) && new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
- if ((from && !valid(from)) || (to && !valid(to)) || (from && to && to < from)) {const e=new Error('Enter valid warranty dates with Expired Date on or after Start Sale Date');e.status=400;throw e;}
+ if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && to < from)) {const e=new Error('Enter valid warranty dates with Expired Date on or after Start Sale Date');e.status=400;throw e;}
  return [from,to,from && to ? Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000) : null];
 };
 const missing = (res, result) => result.rowCount ? res.json(result.rows[0]) : res.status(404).json({error:'Record not found'});
@@ -101,23 +104,34 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
    error.status = 400;
    throw error;
   }
-  return { code, price, warrantyMonths: months ? Number(months) : null };
+  const warrantyUntil = item.customer_warranty_until ?? '';
+  if (warrantyUntil !== '' && (!validDate(warrantyUntil) || months)) {
+   const error = new Error('Enter a valid customer warranty expiry date or a duration in months');
+   error.status = 400;
+   throw error;
+  }
+  return { code, price, warrantyMonths: months ? Number(months) : null, warrantyUntil: warrantyUntil || null };
  });
  if(new Set(parsed.map(item=>item.code)).size!==parsed.length)return res.status(400).json({error:'Each barcode can only be added once'});
  const c=await pool.connect();try{
   await c.query('BEGIN');
   const customer=await c.query('SELECT id,name,phone,address FROM customers WHERE id=$1',[customerId]);if(!customer.rowCount){const e=new Error('Customer not found');e.status=400;throw e;}
-  const products=await c.query('SELECT id,product_code,product_name,status FROM products WHERE product_code = ANY($1::text[]) ORDER BY id FOR UPDATE',[parsed.map(item=>item.code)]);
+  const products=await c.query("SELECT id,product_code,product_name,status,to_char(warranty_to,'YYYY-MM-DD') AS supplier_warranty_until FROM products WHERE product_code = ANY($1::text[]) ORDER BY id FOR UPDATE",[parsed.map(item=>item.code)]);
   if(products.rowCount!==parsed.length || products.rows.some(product=>product.status!=='AVAILABLE')){const e=new Error('One or more products are unavailable or the barcode was not found');e.status=409;throw e;}
   const cust=customer.rows[0];const sale=(await c.query('INSERT INTO sales(customer_id,customer_name,customer_phone,customer_address,total) VALUES($1,$2,$3,$4,0) RETURNING *',[cust.id,cust.name,cust.phone,cust.address])).rows[0];
   for (const item of parsed) {
    const product = products.rows.find(row => row.product_code === item.code);
+   if (item.warrantyUntil && product.supplier_warranty_until && item.warrantyUntil > product.supplier_warranty_until) {
+    const error = new Error(`Customer warranty for ${item.code} cannot end after the supplier warranty (${product.supplier_warranty_until})`);
+    error.status = 400;
+    throw error;
+   }
    await c.query(`
      INSERT INTO sale_items(sale_id, product_id, product_code, product_name, unit_price, customer_warranty_until)
      SELECT id, $2, $3, $4, $5,
-       ((sold_at AT TIME ZONE 'Asia/Yangon')::date + make_interval(months => $6::integer))::date
+       COALESCE($7::date, ((sold_at AT TIME ZONE 'Asia/Yangon')::date + make_interval(months => $6::integer))::date)
      FROM sales WHERE id = $1
-   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths]);
+   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths, item.warrantyUntil]);
   }
   await c.query("UPDATE products SET status='SOLD',customer_id=$1,customer_name=$2,sold_date=$3 WHERE id=ANY($4::integer[])",[cust.id,cust.name,sale.sold_at,products.rows.map(product=>product.id)]);
   const updated=await c.query('UPDATE sales SET total=(SELECT COALESCE(SUM(unit_price),0) FROM sale_items WHERE sale_id=$1) WHERE id=$1 RETURNING *',[sale.id]);

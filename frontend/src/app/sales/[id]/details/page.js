@@ -1,4 +1,5 @@
 'use client';
+import invoiceNumber from '../../invoiceNumber';
 
 import {useEffect,useState} from 'react';
 import {useParams} from 'next/navigation';
@@ -7,7 +8,6 @@ import fetchApi from '../../../../components/fetchApi';
 import styles from './sale-details.module.css';
 
 const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5001/api';
-const invoiceNumber=id=>`INV-${String(id).padStart(6,'0')}`;
 const money=value=>Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const show=value=>value == null || value === '' ? '-' : value;
 const date=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'-':d.toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});};
