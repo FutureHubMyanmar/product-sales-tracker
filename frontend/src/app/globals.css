@@ -433,11 +433,14 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-summary { margin-top: 22px; }
 
 .breadcrumbs { margin-right: auto; min-width: 0; font-size: var(--font-size-small); }
-.breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.breadcrumbs li + li::before { content: "/"; color: var(--color-muted); margin-right: 8px; }
-.breadcrumbs a { color: var(--color-muted); text-decoration: none; }
-.breadcrumbs a:hover { color: var(--color-primary); }
-.breadcrumbs [aria-current="page"] { color: var(--color-text); font-weight: 600; }
+.breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.breadcrumbs li { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.breadcrumbs a, .breadcrumbs [aria-current="page"] { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.breadcrumbs a { padding: 5px 8px; border-radius: 6px; color: var(--color-muted); text-decoration: none; }
+.breadcrumbs a:hover, .breadcrumbs a:focus-visible { color: var(--color-primary); background: var(--color-primary-soft); }
+.breadcrumbs [aria-current="page"] { color: var(--color-primary); }
+.breadcrumbs svg { width: 16px; height: 16px; flex: none; }
+.breadcrumbs .breadcrumb-separator { width: 13px; height: 13px; color: var(--color-muted); }
 @media (max-width: 600px) { .account-bar { flex-wrap: wrap; } .breadcrumbs { flex: 1 1 100%; } }
 
 .delete-confirmation { margin-top: 20px; }

@@ -7,6 +7,35 @@ import fetchApi from './fetchApi';
 import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
 
+const breadcrumbLabels = {'/products':'Product', '/sales':'Sale', '/customer':'Customer', '/suppliers':'Supplier', '/categories':'Product Category', '/product-models':'Product Model', '/user-management':'User List', '/user-management/roles':'Role & Permission', '/settings':'Setting', '/profile':'Profile'};
+
+function Breadcrumbs({pathname}) {
+  const items = [{label: 'Overview', href: '/'}];
+
+  if (pathname.startsWith('/user-management/')) items.push({label: 'User Management', href: '/user-management'});
+  if (['/suppliers', '/categories', '/product-models'].includes(pathname)) items.push({label: 'Master Setting', href: '/settings'});
+
+  if (pathname.startsWith('/sales/')) {
+    items.push({label: 'Sale', href: '/sales'});
+    items.push({label: pathname === '/sales/new' ? 'New Sale' : pathname.endsWith('/details') ? 'Sale Details' : 'Invoice'});
+  } else if (pathname.startsWith('/products/')) {
+    items.push({label: 'Product', href: '/products'}, {label: 'Product Details'});
+  } else if (pathname !== '/') {
+    items.push({label: breadcrumbLabels[pathname] || 'Page'});
+  }
+
+  return <nav className="breadcrumbs" aria-label="Breadcrumb">
+    <ol>{items.map(({label, href}, index) => {
+      const current = index === items.length - 1;
+      const content = <>{index === 0 && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/></svg>}{label}</>;
+      return <li key={label}>
+        {index > 0 && <svg className="breadcrumb-separator" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+        {current ? <span aria-current="page">{content}</span> : <Link href={href}>{content}</Link>}
+      </li>;
+    })}</ol>
+  </nav>;
+}
+
 export default function MantineAppShell({ children }) {
   const [opened, setOpened] = useState(false);
   const pathname = usePathname();
@@ -34,8 +63,6 @@ export default function MantineAppShell({ children }) {
     return () => clearInterval(timer);
   }, []);
 
-  const breadcrumbLabels = {'/products':'Product', '/sales':'Sale', '/customer':'Customer', '/suppliers':'Supplier', '/categories':'Product Category', '/product-models':'Product Model', '/user-management':'User List', '/user-management/roles':'Role & Permission', '/settings':'Setting', '/profile':'Profile'};
-
   if (pathname === '/login') return <main>{children}</main>;
   if (!authReady) return <main className="auth-message">Checking session...</main>;
   if (!user) return <main className="auth-message">Unable to connect to the server. Please check the backend and refresh.</main>;
@@ -54,7 +81,7 @@ export default function MantineAppShell({ children }) {
       </aside>
       <main className="admin-main">
         <div className="account-bar">
-          <nav className="breadcrumbs" aria-label="Breadcrumb"><ol><li>{pathname === '/' ? <span aria-current="page">Overview</span> : <Link href="/">Overview</Link>}</li>{pathname.startsWith('/user-management/') && <li><Link href="/user-management">User Management</Link></li>}{pathname.startsWith('/sales/') && <li><Link href="/sales">Sale</Link></li>}{pathname.startsWith('/products/') && <li><Link href="/products">Product</Link></li>}{['/suppliers','/categories','/product-models'].includes(pathname) && <li><Link href="/settings">Master Setting</Link></li>}{pathname !== '/' && <li aria-current="page">{pathname.startsWith('/sales/') ? (pathname === '/sales/new' ? 'New Sale' : pathname.endsWith('/details') ? 'Sale Details' : 'Invoice') : pathname.startsWith('/products/') ? 'Product Details' : breadcrumbLabels[pathname] || 'Page'}</li>}</ol></nav>
+          <Breadcrumbs pathname={pathname}/>
           <div className="navbar-clock" aria-label="Current Myanmar time">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <time dateTime={time ? time.toISOString() : undefined}>{time ? `${time.toLocaleDateString('en-US', { timeZone: 'Asia/Yangon', weekday: 'short', month: 'short', day: 'numeric' })} | ${time.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} MMT` : '---, --- -- | --:--:-- -- MMT'}</time>
