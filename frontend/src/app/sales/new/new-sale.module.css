@@ -1,5 +1,5 @@
 .page { max-width: 1200px; margin: 0 auto; padding: 28px; }
-.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.header { display: flex; justify-content: flex-end; align-items: flex-start; gap: 20px; }
 .header h1 { font-size: 24px; font-weight: 600; }
 .header p { margin-top: 6px; color: var(--color-muted); font-size: 14px; }
 .back { color: var(--color-muted); font-size: 14px; text-decoration: none; white-space: nowrap; }

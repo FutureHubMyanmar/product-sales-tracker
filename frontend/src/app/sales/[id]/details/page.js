@@ -20,7 +20,7 @@ export default function SaleDetailsPage(){
  useEffect(()=>{let active=true;setLoading(true);setError('');fetchApi(`${API}/sales/${encodeURIComponent(id)}`).then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error||'Unable to load sale');return body;}).then(data=>{if(active)setSale(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[id]);
  return <div className={styles.page}>
   <header className={styles.header}>
-   <h1>Sale details</h1>
+   <h1 className="workspace-page-title">Sale details</h1>
    <div className={styles.actions}>
     <Link href="/sales" className={styles.back}>&larr; Back to sales</Link>
     {!loading && !error && sale && <Link className={styles.invoiceLink} href={`/sales/${sale.id}`}><ButtonIcon name="invoice"/>View invoice</Link>}
