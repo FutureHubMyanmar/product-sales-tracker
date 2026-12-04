@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
@@ -54,7 +54,7 @@ export default function Sidebar({ onNavigate }) {
         </div>
 
       </nav>
-      <footer className="sidebar-footer"><small>© Future Hub Myanmar CoL.</small></footer>
+      <footer className="sidebar-footer"><small>© Future Hub Myanmar Co., Ltd.</small></footer>
     </>
   );
 }
