@@ -100,6 +100,28 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
           AND ($2 = '' OR strpos(lower(s.customer_name), lower($2)) > 0)
           AND ($3::date IS NULL OR s.sold_at >= ($3::date::timestamp AT TIME ZONE 'Asia/Yangon'))
           AND ($4::date IS NULL OR s.sold_at < (($4::date + 1)::timestamp AT TIME ZONE 'Asia/Yangon'))
+          AND NOT EXISTS (
+            SELECT 1
+            FROM (VALUES ($6::text, true), ($7::text, false)) AS filter(status, supplier)
+            WHERE filter.status <> ''
+              AND NOT EXISTS (
+                SELECT 1
+                FROM (VALUES (s.id)) AS sale(id)
+                LEFT JOIN sale_items i ON i.sale_id = sale.id
+                LEFT JOIN products p ON p.id = i.product_id AND filter.supplier
+                CROSS JOIN LATERAL (
+                  SELECT CASE WHEN filter.supplier THEN p.warranty_to ELSE i.customer_warranty_until END
+                    - (now() AT TIME ZONE 'Asia/Yangon')::date AS days_left
+                ) AS warranty
+                WHERE filter.status = CASE
+                  WHEN warranty.days_left IS NULL THEN 'Not recorded'
+                  WHEN warranty.days_left < 0 THEN 'Expired'
+                  WHEN warranty.days_left = 0 THEN 'Expires today'
+                  WHEN warranty.days_left <= 30 THEN 'Expiring soon'
+                  ELSE 'Active'
+                END
+              )
+          )
       ), summary AS (
         SELECT count(*) AS total_count, coalesce(sum(total), 0)::text AS filtered_total FROM matching
       ), selected_page AS (
@@ -127,7 +149,10 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
           ) items
         ), '[]'::json) AS rows
       FROM summary CROSS JOIN selected_page
-    `, [clean(req.query.invoice), clean(req.query.customer), from || null, to || null, page]);
+    `, [
+      clean(req.query.invoice), clean(req.query.customer), from || null, to || null, page,
+      clean(req.query.supplierStatus), clean(req.query.customerStatus),
+    ]);
     return res.json({
       rows: result.rows, totalCount: Number(result.total_count),
       filteredTotal: result.filtered_total, page: Number(result.page),

@@ -12,6 +12,21 @@
   display: block;
 }
 
+.warrantyCell {
+  min-width: 10rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.actionsCell {
+  vertical-align: middle;
+}
+
+.actionsCell .rowActions {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
 .warning {
   color: #c92a2a;
 }

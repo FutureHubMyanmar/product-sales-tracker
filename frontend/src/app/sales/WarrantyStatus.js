@@ -8,6 +8,17 @@ const calendarDate = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+const warrantyStatuses=['Active','Expiring soon','Expires today','Expired','Not recorded'];
+
+export function WarrantyStatusFilter({label,value,onChange}){
+  return <label className="table-filter">{label}
+    <select value={value} onChange={event=>onChange(event.target.value)}>
+      <option value="">All statuses</option>
+      {warrantyStatuses.map(status=><option key={status}>{status}</option>)}
+    </select>
+  </label>;
+}
+
 export function getWarrantyStatus(expiry) {
   const parts = Object.fromEntries(calendarDate.formatToParts(new Date()).map(({type, value}) => [type, value]));
   const today = Date.parse(`${parts.year}-${parts.month}-${parts.day}`);

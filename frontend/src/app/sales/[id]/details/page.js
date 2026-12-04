@@ -8,23 +8,13 @@ import fetchApi from '../../../../components/fetchApi';
 import DetailsCard, {detailInput} from '../../../../components/DetailsCard';
 import ButtonIcon from '../../../../components/ButtonIcon';
 import {formatDateTime} from '../../../../components/dateDisplay';
-import WarrantyStatus, {getWarrantyStatus} from '../../WarrantyStatus';
+import WarrantyStatus, {getWarrantyStatus,WarrantyStatusFilter} from '../../WarrantyStatus';
 import salesTableStyles from '../../sale-warranty.module.css';
 import detailStyles from '../../../../components/ProductDetailsFields.module.css';
 import styles from './sale-details.module.css';
 
 const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5001/api';
 const money=value=>Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const warrantyStatuses=['Active','Expiring soon','Expires today','Expired','Not recorded'];
-
-function WarrantyStatusFilter({label,value,onChange}){
- return <label className="table-filter">{label}
-  <select value={value} onChange={event=>onChange(event.target.value)}>
-   <option value="">All statuses</option>
-   {warrantyStatuses.map(status=><option key={status}>{status}</option>)}
-  </select>
- </label>;
-}
 
 function ProductSearchFilter({label,placeholder,value,onChange}){
  return <label className="table-filter">{label}
