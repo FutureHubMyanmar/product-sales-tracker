@@ -428,7 +428,7 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 
 .login-logo { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 8px; background: #fff; }
 .login-logo img { width: 80px; height: 80px; object-fit: contain; }
-.login-logo { display: grid; margin-left: auto; margin-right: auto; }
+.login-logo { display: grid; margin: 0 auto 24px; }
 .login-card h1, .login-card .login-intro { text-align: center; }
 
 .product-details { margin-top: 18px; }
