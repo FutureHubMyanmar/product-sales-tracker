@@ -1,16 +1,14 @@
 const express = require('express');
-const { Pool } = require('pg');
 const cors = require('cors');
 const crypto = require('crypto');
 const {hashPassword,verifyPassword}=require('./auth');
 const { seedAdmin } = require('./seed-admin');
 const { scannerStatus } = require('./scanner-status');
-require('dotenv').config();
+const pool = require('./db');
 const app = express();
 const allowedOrigins=(process.env.FRONTEND_ORIGINS||'http://localhost:3000,http://localhost:3001').split(',').map(x=>x.trim());
 app.use(cors({origin(origin,cb){cb(null,!origin||allowedOrigins.includes(origin));},credentials:true}));
 app.use(express.json());
-const pool = new Pool({ user: process.env.DB_USER || 'postgres', host: process.env.DB_HOST || 'localhost', database: process.env.DB_NAME || 'product_inventory', password: process.env.DB_PASSWORD || '', port: process.env.DB_PORT || 5432 });
 const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const id = value => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
@@ -264,8 +262,12 @@ async function start() {
   app.listen(port, () => console.log(`Backend running on http://localhost:${port}`));
 }
 
-start().catch(async (error) => {
-  console.error('Admin seeding failed:', error.code || error.message);
-  process.exitCode = 1;
-  await pool.end();
-});
+module.exports = app;
+
+if (require.main === module && process.env.VERCEL !== '1') {
+  start().catch(async (error) => {
+    console.error('Backend startup failed:', error.code || error.message);
+    process.exitCode = 1;
+    await pool.end();
+  });
+}

@@ -1,9 +1,7 @@
-require('dotenv').config();
 const readline=require('readline');
-const {Pool}=require('pg');
+const pool = require('./db');
 const {hashPassword}=require('./auth');
 const {seedAdmin}=require('./seed-admin');
-const pool=new Pool({user:process.env.DB_USER||'postgres',host:process.env.DB_HOST||'localhost',database:process.env.DB_NAME||'product_inventory',password:process.env.DB_PASSWORD||'',port:process.env.DB_PORT||5432});
 const reset=process.argv.includes('--reset');
 const rl=readline.createInterface({input:process.stdin,output:process.stdout});
 const question=q=>new Promise(resolve=>rl.question(q,resolve));
