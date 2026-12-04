@@ -14,7 +14,7 @@ function salesPeriod(now,days){
 }
 export default function Dashboard(){
  const [data,setData]=useState(null),[error,setError]=useState(''),[days,setDays]=useState(7),[now,setNow]=useState(null);
- useEffect(()=>{let active=true;setNow(new Date());Promise.all(['products','customers','categories'].map(async path=>{const r=await fetchApi(`${API}/${path}`);if(!r.ok)throw Error();return r.json();})).then(([products,customers,categories])=>{if(active)setData({products,customers,categories});}).catch(()=>{if(active)setError('Unable to load dashboard data. Please check the backend connection.');});return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;setNow(new Date());Promise.all(['products','customers'].map(async path=>{const r=await fetchApi(`${API}/${path}`);if(!r.ok)throw Error();return r.json();})).then(([products,customers])=>{if(active)setData({products,customers});}).catch(()=>{if(active)setError('Unable to load dashboard data. Please check the backend connection.');});return()=>{active=false;};},[]);
  const allSold=(data?.products||[]).filter(p=>p.status==='SOLD');
  const period=now ? salesPeriod(now,days) : null;
  const totalProducts=data?.products.length ?? 0;
@@ -43,7 +43,7 @@ export default function Dashboard(){
  })}</div>
  <div className="dash-grid"><section className="dash-panel recent-panel">
   <div className="dash-panel-title"><h2>Recent sales</h2><Link href="/sales">View all sales</Link></div>
-  {period&&<SalesTable key={days} periodStart={period.start} periodEnd={period.end}/>}
+  {period&&<SalesTable key={days} periodStart={period.start} periodEnd={period.end} rowLimit={5}/>}
  </section>
- <section className="dash-panel overview-panel"><div className="dash-panel-title"><div><h2>Inventory overview</h2><p>Current product status</p></div></div><div className="overview-row"><span>Available products</span><strong>{data?data.products.filter(p=>p.status==='AVAILABLE').length:'—'}</strong></div><div className="overview-row"><span>Sold products</span><strong>{data?allSold.length:'—'}</strong></div><div className="overview-row"><span>Product categories</span><strong>{data?data.categories.length:'—'}</strong></div><Link className="overview-link" href="/products">Manage inventory →</Link></section></div></div>;
+ </div></div>;
 }
