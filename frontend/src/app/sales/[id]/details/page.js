@@ -26,6 +26,17 @@ function WarrantyStatusFilter({label,value,onChange}){
  </label>;
 }
 
+function ProductSearchFilter({label,placeholder,value,onChange}){
+ return <label className="table-filter">{label}
+  <span className="search-input">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/>
+   </svg>
+   <input type="search" placeholder={placeholder} value={value} onChange={event=>onChange(event.target.value)}/>
+  </span>
+ </label>;
+}
+
 export default function SaleDetailsPage(){
  const {id}=useParams();
  const [sale,setSale]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
@@ -57,7 +68,10 @@ export default function SaleDetailsPage(){
     {!loading && !error && sale && <Link className={styles.invoiceLink} href={`/sales/${sale.id}`}><ButtonIcon name="invoice"/>View invoice</Link>}
    </div>
   </header>
-  {loading?<div className={detailStyles.card} role="status">Loading sale...</div>:error?<div className={detailStyles.card} role="alert">{error}</div>:sale&&<>
+  {loading?<div className={`${detailStyles.card} ${styles.loading}`}>
+   <span role="status">Loading sale details…</span>
+   <progress aria-label="Loading sale details"/>
+  </div>:error?<div className={detailStyles.card} role="alert">{error}</div>:sale&&<>
    <div className={detailStyles.layout}>
     <DetailsCard title="Sale overview" fields={[
      detailInput('SaleID', invoiceNumber(sale.id)),
@@ -74,12 +88,8 @@ export default function SaleDetailsPage(){
     <h2>Products</h2>
     <div className={`table-panel ${styles.productTable}`}>
      <div className="table-toolbar">
-      <label className="table-filter">Product name
-       <input type="search" placeholder="Search by name" value={productFilter} onChange={event=>setProductFilter(event.target.value)}/>
-      </label>
-      <label className="table-filter">Barcode
-       <input type="search" placeholder="Search by barcode" value={barcodeFilter} onChange={event=>setBarcodeFilter(event.target.value)}/>
-      </label>
+      <ProductSearchFilter label="Product name" placeholder="Search by name" value={productFilter} onChange={setProductFilter}/>
+      <ProductSearchFilter label="Barcode" placeholder="Search by barcode" value={barcodeFilter} onChange={setBarcodeFilter}/>
       <WarrantyStatusFilter label="Supplier warranty status" value={supplierStatus} onChange={setSupplierStatus}/>
       <WarrantyStatusFilter label="Customer warranty status" value={customerStatus} onChange={setCustomerStatus}/>
       <div className="record-actions">
