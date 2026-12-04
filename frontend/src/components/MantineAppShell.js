@@ -69,7 +69,9 @@ export default function MantineAppShell({ children }) {
   }, []);
 
   if (pathname === '/login') return <main>{children}</main>;
-  if (!authReady) return <main className="auth-message">Checking session...</main>;
+  if (!authReady) return <main className="auth-loading">
+    <div className="auth-loading-bar" role="progressbar" aria-label="Loading workspace" />
+  </main>;
   if (!user) return <main className="auth-message">Unable to connect to the server. Please check the backend and refresh.</main>;
 
   return (

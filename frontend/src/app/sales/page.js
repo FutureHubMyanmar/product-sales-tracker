@@ -27,6 +27,16 @@ function DateFilter({label,value,onChange}) {
  const inputRef=useRef(null);
  return <label className="table-filter">{label}<span style={{position:'relative',display:'flex',alignItems:'center'}}><input type="text" readOnly aria-label={`${label} (DD/MM/YYYY)`} placeholder="DD/MM/YYYY" value={formatCalendarDate(value)} onClick={()=>{try{inputRef.current?.showPicker();}catch{inputRef.current?.focus();}}} /><input ref={inputRef} type="date" aria-label={`${label} calendar`} value={value} onChange={e=>onChange(e.target.value)} style={{position:'absolute',right:0,width:28,opacity:0,pointerEvents:'none'}} />{value && <button type="button" aria-label={`Clear ${label}`} onClick={()=>onChange('')} style={{position:'absolute',right:8,border:0,background:'transparent',color:'#e03131',cursor:'pointer',fontSize:18,fontWeight:400}}>x</button>}</span></label>;
 }
+function SearchFilter({label,placeholder,value,onChange}){
+ return <label className="table-filter">{label}
+  <span className="search-input">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/>
+   </svg>
+   <input type="search" placeholder={placeholder} value={value} onChange={event=>onChange(event.target.value)}/>
+  </span>
+ </label>;
+}
 export default function SalesPage(){
  const [result,setResult]=useState(null),[loading,setLoading]=useState(true);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[page,setPage]=useState(1),[invoiceFilter,setInvoiceFilter]=useState(''),[customerFilter,setCustomerFilter]=useState(''),[fromDate,setFromDate]=useState(''),[toDate,setToDate]=useState('');
@@ -69,8 +79,8 @@ export default function SalesPage(){
  function resetFilters(){setInvoiceFilter('');setCustomerFilter('');setFromDate('');setToDate('');setPage(1);} 
  return <div className="workspace-page"><h1 className="workspace-page-title">Sales</h1>{error&&<p className="workspace-error" role="alert">{error}</p>}{notice&&<div className="workspace-success dismissible-error" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss success message" onClick={()=>setNotice('')}>&times;</button></div>}<div className="record-actions page-create"><button type="button" className="action-primary" onClick={()=>router.push('/sales/new')}><ButtonIcon name="add"/>New sale</button></div>
  <div className="table-panel"><div className="table-toolbar">
- <label className="table-filter">SaleID<input type="search" placeholder="SaleID" value={invoiceFilter} onChange={e=>{setInvoiceFilter(e.target.value);setPage(1);}} /></label>
- <label className="table-filter">Customer<input type="search" placeholder="Customer name" value={customerFilter} onChange={e=>{setCustomerFilter(e.target.value);setPage(1);}} /></label>
+ <SearchFilter label="SaleID" placeholder="SaleID" value={invoiceFilter} onChange={value=>{setInvoiceFilter(value);setPage(1);}}/>
+ <SearchFilter label="Customer" placeholder="Customer name" value={customerFilter} onChange={value=>{setCustomerFilter(value);setPage(1);}}/>
  <DateFilter label="From Date" value={fromDate} onChange={value=>{setFromDate(value);setPage(1);}} />
  <DateFilter label="To Date" value={toDate} onChange={value=>{setToDate(value);setPage(1);}} />
  <div className="record-actions"><button type="button" onClick={resetFilters} style={{color:'#e03131'}} aria-label="Clear all filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.35 5.65"/><path d="M20 4v7h-7"/></svg>Reset filters</button></div>
