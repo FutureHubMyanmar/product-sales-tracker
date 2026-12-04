@@ -67,8 +67,11 @@ export default function SalesTable({periodStart='',periodEnd='',rowLimit} = {}){
  <div className="table-panel"><div className="table-toolbar">
  <SearchFilter label="SaleID" placeholder="SaleID" value={invoiceFilter} onChange={value=>{setInvoiceFilter(value);setPage(1);}}/>
  <SearchFilter label="Customer" placeholder="Customer name" value={customerFilter} onChange={value=>{setCustomerFilter(value);setPage(1);}}/>
- <DateFilter label="From Date" value={fromDate} onChange={value=>{setFromDate(value);setPage(1);}} />
- <DateFilter label="To Date" value={toDate} onChange={value=>{setToDate(value);setPage(1);}} />
+ <div className={styles.dateRange}>
+  <DateFilter label="From Date" value={fromDate} onChange={value=>{setFromDate(value);setPage(1);}} />
+  <span className={styles.dateSeparator} aria-hidden="true">~</span>
+  <DateFilter label="To Date" value={toDate} onChange={value=>{setToDate(value);setPage(1);}} />
+ </div>
  <div className="record-actions"><button type="button" onClick={resetFilters} style={{color:'#e03131'}} aria-label="Clear all filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.35 5.65"/><path d="M20 4v7h-7"/></svg>Reset filters</button></div>
  </div><div className="record-table"><table><thead><tr><th>No.</th>{[['id','SaleID'],['sold_at','Sale date'],['customer_name','Customer'],['total','Total']].map(([field,label])=><SortHeader key={field} field={field} label={label} sort={sort} onSort={sortBy}/>)}<th>Actions</th></tr></thead><tbody>{visible.map((row,index)=><tr key={row.id}><td>{(current-1)*10+index+1}</td><td>{invoiceNumber(row.id)}</td><td>{formatDateTime(row.sold_at)}</td><td>{row.customer_name}</td><td>{money(row.total)}</td><td className={styles.actionsCell}><div className={`record-actions ${styles.rowActions}`}><ActionIcon name="view" label="View sale details" onClick={()=>router.push(`/sales/${row.id}/details`)}/><button type="button" className="icon-action" title="View invoice" aria-label="View invoice" onClick={()=>router.push(`/sales/${row.id}`)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg></button></div></td></tr>)}{!visible.length&&<tr><td colSpan="6">{loading ? 'Loading sales…' : error ? 'Unable to load sales.' : 'No matching sales found.'}</td></tr>}</tbody>
  <tfoot className={styles.salesTotal}><tr><th scope="row" colSpan={4}>Total:</th><td><output aria-label="Total for matching sales">{loading || !result ? '—' : money(result.filteredTotal)}</output></td><td/></tr></tfoot>

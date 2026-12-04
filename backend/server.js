@@ -63,14 +63,73 @@ const warrantyMonths = value => {
   return months;
 };
 const supplierValues = body => [required(body.name, 'Supplier name'), required(body.phone, 'Phone number'), required(body.address, 'Address'), warrantyMonths(body.warranty_months)];
+async function checkPhoneAvailable(client, resource, phone, recordId) {
+ if(!phone) return;
+ const table=resource==='supplier' ? 'suppliers' : 'customers';
+ const phoneDigits=phone.replace(/[^0-9]/g,'');
+ if(!phoneDigits) {
+  const error=new Error('Enter a phone number with digits.');
+  error.status=400;
+  throw error;
+ }
+ await client.query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",[`${table}.phone`,phoneDigits]);
+ const duplicate=await client.query(`
+  SELECT 1 FROM ${table}
+  WHERE regexp_replace(phone, '[^0-9]', '', 'g')=$1
+    AND id IS DISTINCT FROM $2::integer
+    AND NOT EXISTS (
+     SELECT 1 FROM ${table} existing
+     WHERE existing.id=$2 AND regexp_replace(existing.phone, '[^0-9]', '', 'g')=$1
+    )
+  LIMIT 1
+ `,[phoneDigits,recordId]);
+ if(duplicate.rowCount) {
+  const error=new Error(`This phone number is already used by another ${resource}.`);
+  error.status=409;
+  throw error;
+ }
+}
+async function saveSupplier(body, supplierId = null) {
+ const values=supplierValues(body);
+ const client=await pool.connect();
+ try {
+  await client.query('BEGIN');
+  await checkPhoneAvailable(client,'supplier',values[1],supplierId);
+  const result=supplierId===null
+   ? await client.query('INSERT INTO suppliers(name,phone,address,warranty_months) VALUES($1,$2,$3,$4) RETURNING *',values)
+   : await client.query('UPDATE suppliers SET name=$1,phone=$2,address=$3,warranty_months=COALESCE($4,warranty_months) WHERE id=$5 RETURNING *',[...values,supplierId]);
+  await client.query('COMMIT');
+  return result;
+ } catch(error) {
+  await client.query('ROLLBACK');
+  throw error;
+ } finally {
+  client.release();
+ }
+}
 app.get('/api/supplier-options',asyncRoute(async(req,res)=>res.json((await pool.query('SELECT id,name,warranty_months FROM suppliers ORDER BY name')).rows)));
 app.get('/api/suppliers',asyncRoute(async(req,res)=>res.json((await pool.query('SELECT id,name,phone,address,warranty_months FROM suppliers ORDER BY name')).rows)));
-app.post('/api/suppliers',asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO suppliers(name,phone,address,warranty_months) VALUES($1,$2,$3,$4) RETURNING *',supplierValues(req.body));res.status(201).json(r.rows[0]);}));
-app.put('/api/suppliers/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('UPDATE suppliers SET name=$1,phone=$2,address=$3,warranty_months=COALESCE($4,warranty_months) WHERE id=$5 RETURNING *',[...supplierValues(req.body),id(req.params.id)]))));
+app.post('/api/suppliers',asyncRoute(async(req,res)=>{const r=await saveSupplier(req.body);res.status(201).json(r.rows[0]);}));
+app.put('/api/suppliers/:id',asyncRoute(async(req,res)=>missing(res,await saveSupplier(req.body,id(req.params.id) || 0))));
 app.delete('/api/suppliers/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM suppliers WHERE id=$1 RETURNING id',[id(req.params.id)]))));
 app.get('/api/customers', asyncRoute(async(req,res)=>res.json((await pool.query('SELECT * FROM customers ORDER BY name')).rows)));
-app.post('/api/customers', asyncRoute(async(req,res)=>{const r=await pool.query('INSERT INTO customers(name,phone,address) VALUES($1,$2,$3) RETURNING *',[required(req.body.name,'Customer name'),clean(req.body.phone),clean(req.body.address)]); res.status(201).json(r.rows[0]);}));
-app.put('/api/customers/:id', asyncRoute(async(req,res)=>{const c=await pool.connect(); try {await c.query('BEGIN'); const r=await c.query('UPDATE customers SET name=$1,phone=$2,address=$3 WHERE id=$4 RETURNING *',[required(req.body.name,'Customer name'),clean(req.body.phone),clean(req.body.address),id(req.params.id)]); if(r.rowCount) await c.query('UPDATE products SET customer_name=$1 WHERE customer_id=$2',[r.rows[0].name,r.rows[0].id]); await c.query('COMMIT'); missing(res,r);} catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}}));
+app.post('/api/customers', asyncRoute(async(req,res)=>{
+ const values=[required(req.body.name,'Customer name'),clean(req.body.phone),clean(req.body.address)];
+ const client=await pool.connect();
+ try {
+  await client.query('BEGIN');
+  await checkPhoneAvailable(client,'customer',values[1],null);
+  const result=await client.query('INSERT INTO customers(name,phone,address) VALUES($1,$2,$3) RETURNING *',values);
+  await client.query('COMMIT');
+  res.status(201).json(result.rows[0]);
+ } catch(error) {
+  await client.query('ROLLBACK');
+  throw error;
+ } finally {
+  client.release();
+ }
+}));
+app.put('/api/customers/:id', asyncRoute(async(req,res)=>{const c=await pool.connect(); try {await c.query('BEGIN'); await checkPhoneAvailable(c,'customer',clean(req.body.phone),id(req.params.id)); const r=await c.query('UPDATE customers SET name=$1,phone=$2,address=$3 WHERE id=$4 RETURNING *',[required(req.body.name,'Customer name'),clean(req.body.phone),clean(req.body.address),id(req.params.id)]); if(r.rowCount) await c.query('UPDATE products SET customer_name=$1 WHERE customer_id=$2',[r.rows[0].name,r.rows[0].id]); await c.query('COMMIT'); missing(res,r);} catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}}));
 app.delete('/api/customers/:id', asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM customers WHERE id=$1 RETURNING id',[id(req.params.id)]))));
 const allowedPermissions = ['suppliers.read','suppliers.create','suppliers.update','suppliers.delete','customers.read','customers.create','customers.update','customers.delete','products.read','products.create','products.update','products.delete','products.sale','categories.read','categories.create','categories.update','categories.delete','users.read','users.create','users.update','users.delete','roles.manage'];
 function roleValues(body) { const name=required(body.name,'Role name'); if(!Array.isArray(body.permissions)||body.permissions.some(p=>!allowedPermissions.includes(p))){const e=new Error('Invalid permissions');e.status=400;throw e;} return [name, [...new Set(body.permissions)]]; }
@@ -262,6 +321,18 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
  }catch(error){await c.query('ROLLBACK');throw error;}finally{c.release();}
 }));
 app.get('/api/products', asyncRoute(async(req,res)=>{const params=[]; let sql='SELECT products.*, to_char(products.warranty_from, \'YYYY-MM-DD\') AS warranty_from, to_char(products.warranty_to, \'YYYY-MM-DD\') AS warranty_to, product_models.name AS model_name, suppliers.name AS supplier_name FROM products LEFT JOIN product_models ON product_models.id=products.model_id LEFT JOIN suppliers ON suppliers.id=products.supplier_id WHERE true'; if(clean(req.query.search)){params.push('%'+clean(req.query.search)+'%'); sql+=` AND (product_code ILIKE $${params.length} OR product_name ILIKE $${params.length} OR customer_name ILIKE $${params.length})`;} if(req.query.status && req.query.status!=='ALL'){params.push(req.query.status);sql+=` AND status=$${params.length}`;} if(req.query.category && req.query.category!=='ALL'){params.push(req.query.category);sql+=` AND products.category_id=$${params.length}`;} res.json((await pool.query(sql+' ORDER BY products.id DESC',params)).rows);}));
+app.get('/api/products/dashboard-summary', asyncRoute(async(req,res)=>{
+ if(!req.user.permissions.includes('customers.read')) return res.status(403).json({error:'Permission denied'});
+ const {rows:[summary]}=await pool.query(`
+  SELECT count(*)::int AS "totalProducts",
+    (count(*) FILTER (WHERE status='AVAILABLE'))::int AS "availableProducts",
+    (count(*) FILTER (WHERE status='SOLD'))::int AS "soldProducts",
+    (SELECT count(*)::int FROM customers) AS "totalCustomers",
+    (count(DISTINCT customer_id) FILTER (WHERE status='SOLD'))::int AS "customersWithPurchases"
+  FROM products
+ `);
+ res.json(summary);
+}));
 app.get('/api/products/:id', asyncRoute(async(req,res)=>{
  const result=await pool.query(`
   SELECT products.*,

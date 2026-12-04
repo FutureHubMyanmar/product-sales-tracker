@@ -38,7 +38,7 @@ export default function ProductDetailsFields({product}) {
     </div>
     <div className={styles.column}>
       <DetailsCard title="Pricing and warranty" fields={priceFields}/>
-      <DetailsCard title="Sale information" fields={saleFields}/>
+      <DetailsCard title="Sale information" fields={saleFields} className={styles.saleInformation}/>
     </div>
   </div>;
 }

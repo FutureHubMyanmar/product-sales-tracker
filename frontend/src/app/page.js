@@ -74,18 +74,22 @@ export default function Dashboard(){
   }).catch(()=>{if(active)setMonthlyError(true);});
   return()=>{active=false;};
  },[monthEnd]);
- useEffect(()=>{let active=true;setNow(new Date());Promise.all(['products','customers'].map(async path=>{const r=await fetchApi(`${API}/${path}`);if(!r.ok)throw Error();return r.json();})).then(([products,customers])=>{if(active)setData({products,customers});}).catch(()=>{if(active)setError('Unable to load dashboard data. Please check the backend connection.');});return()=>{active=false;};},[]);
- const allSold=(data?.products||[]).filter(p=>p.status==='SOLD');
+ useEffect(()=>{
+  let active=true;
+  setNow(new Date());
+  fetchApi(`${API}/products/dashboard-summary`).then(async response=>{
+   if(!response.ok)throw Error();
+   const summary=await response.json();
+   if(active)setData(summary);
+  }).catch(()=>{if(active)setError('Unable to load dashboard data. Please check the backend connection.');});
+  return()=>{active=false;};
+ },[]);
  const period=now ? salesPeriod(now,days) : null;
- const totalProducts=data?.products.length ?? 0;
- const availableProducts=data?.products.filter(p=>p.status==='AVAILABLE').length ?? 0;
- const totalCustomers=data?.customers.length ?? 0;
- const soldCustomerIds=new Set(allSold.map(p=>p.customer_id));
- const customersWithPurchases=data?.customers.filter(customer=>soldCustomerIds.has(customer.id)).length ?? 0;
+ const {totalProducts=0,availableProducts=0,soldProducts=0,totalCustomers=0,customersWithPurchases=0}=data ?? {};
  const cards=[
   {label:'Total Product',value:totalProducts,icon:'▣',tone:'rose',href:'/products',count:totalProducts,total:totalProducts,basis:'of inventory'},
   {label:'Available Product',value:availableProducts,icon:'✓',tone:'green',href:'/products',count:availableProducts,total:totalProducts,basis:'of inventory'},
-  {label:'Sold Product',value:allSold.length,icon:'↗',tone:'amber',href:'/products',count:allSold.length,total:totalProducts,basis:'of inventory'},
+  {label:'Sold Product',value:soldProducts,icon:'↗',tone:'amber',href:'/products',count:soldProducts,total:totalProducts,basis:'of inventory'},
   {label:'Customers',value:totalCustomers,icon:'♙',tone:'blue',href:'/customer',count:customersWithPurchases,total:totalCustomers,basis:'with purchases'},
  ];
  return <div className="workspace-page dashboard-page"><div className="dash-heading"><h1 className="workspace-page-title">Overview</h1><div className="dash-period dash-heading-period" role="group" aria-label="Recent sales period">{periods.map(p=><button key={p.days} type="button" aria-pressed={days===p.days} className={days===p.days?'selected':''} onClick={()=>setDays(p.days)}>{p.label}</button>)}</div></div>{error&&<p className="workspace-error" role="alert">{error}</p>}

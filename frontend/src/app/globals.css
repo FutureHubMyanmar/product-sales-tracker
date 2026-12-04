@@ -491,6 +491,15 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
   .monthly-chart-number { writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); }
 }
 @media (max-width: 550px) {
+  .dash-panel-title { flex-wrap: wrap; }
+  .dash-heading .dash-heading-period { flex-wrap: wrap; gap: 4px 16px; }
+  .dash-stat { grid-template-columns: 30px minmax(0,1fr); padding: 12px 10px; gap: 8px; }
+  .dash-stat-icon { height: 30px; }
+  .dash-stat small { overflow-wrap: anywhere; }
+  .table-toolbar { padding: 12px; gap: 10px; }
+  .table-toolbar .table-filter { min-width: 0; }
+  .table-toolbar .table-filter input,
+  .table-toolbar .table-filter select { max-width: 100%; }
   .monthly-chart-bars { gap: 1px; padding-bottom: 27px; }
   .monthly-chart-scale { bottom: 27px; }
   .monthly-chart-month { writing-mode: vertical-rl; inset-inline: auto; left: 50%; transform: translateX(-50%); }
