@@ -2,7 +2,7 @@ import {formatDate} from './dateDisplay';
 import styles from './ProductDetailsFields.module.css';
 import DetailsCard, {detailInput as input} from './DetailsCard';
 
-const show = value => value == null || value === '' ? '—' : value;
+const show = value => value == null || value === '' ? '-' : value;
 const price = value => value == null || value === '' ? null : Number(value).toLocaleString('en-US', {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
 });
@@ -18,7 +18,7 @@ export default function ProductDetailsFields({product}) {
   ];
   const priceFields = [
     input('Purchase Price', price(product.purchase_price)),
-    input('Sale Price', price(product.sale_price)),
+    input('Sale Price', price(product.sold_unit_price ?? product.sale_price)),
     input('Warranty duration (months)', product.warranty_months),
     input('Customer warranty expiry', formatDate(product.customer_warranty_until)),
   ];

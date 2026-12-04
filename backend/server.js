@@ -340,12 +340,13 @@ app.get('/api/products/:id', asyncRoute(async(req,res)=>{
     to_char(products.warranty_to, 'YYYY-MM-DD') AS warranty_to,
     product_models.name AS model_name,
     suppliers.name AS supplier_name,
+    latest_sale.unit_price AS sold_unit_price,
     to_char(latest_sale.customer_warranty_until, 'YYYY-MM-DD') AS customer_warranty_until
   FROM products
   LEFT JOIN product_models ON product_models.id=products.model_id
   LEFT JOIN suppliers ON suppliers.id=products.supplier_id
   LEFT JOIN LATERAL (
-    SELECT sale_items.customer_warranty_until
+    SELECT sale_items.customer_warranty_until, sale_items.unit_price
     FROM sale_items
     WHERE sale_items.product_id=products.id
     ORDER BY sale_items.sale_id DESC
