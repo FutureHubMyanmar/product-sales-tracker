@@ -127,7 +127,23 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
               )
           )
       ), summary AS (
-        SELECT count(*) AS total_count, coalesce(sum(total), 0)::text AS filtered_total FROM matching
+        SELECT count(*) AS total_count, coalesce(sum(total), 0)::text AS filtered_total,
+          CASE WHEN $8::boolean THEN (
+            SELECT count(*) FROM sale_items i JOIN matching m ON m.id = i.sale_id
+          ) END AS filtered_quantity,
+          CASE WHEN $8::boolean THEN (
+            SELECT coalesce(json_agg(monthly ORDER BY month), '[]'::json)
+            FROM (
+              SELECT to_char(m.sold_at AT TIME ZONE 'Asia/Yangon', 'YYYY-MM') AS month,
+                sum(m.total)::text AS amount, sum(items.quantity)::int AS quantity
+              FROM matching m
+              CROSS JOIN LATERAL (
+                SELECT count(*) AS quantity FROM sale_items WHERE sale_id = m.id
+              ) items
+              GROUP BY 1
+            ) monthly
+          ) END AS monthly_sales
+        FROM matching
       ), selected_page AS (
         SELECT least($5::bigint, greatest(1, (total_count + 9) / 10)) AS page FROM summary
       ), page_sales AS (
@@ -135,7 +151,7 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
         ORDER BY ${order}
         LIMIT 10 OFFSET (SELECT (page - 1) * 10 FROM selected_page)
       )
-      SELECT summary.total_count::text, summary.filtered_total, selected_page.page::text,
+      SELECT summary.total_count::text, summary.filtered_total, summary.filtered_quantity, summary.monthly_sales, selected_page.page::text,
         coalesce((
           SELECT json_agg(json_build_object(
             'id', s.id::text, 'customer_name', s.customer_name, 'sold_at', s.sold_at,
@@ -155,10 +171,12 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
     `, [
       clean(req.query.invoice), clean(req.query.customer), from || null, to || null, page,
       clean(req.query.supplierStatus), clean(req.query.customerStatus),
+      req.query.includeQuantity === 'true',
     ]);
     return res.json({
       rows: result.rows, totalCount: Number(result.total_count),
       filteredTotal: result.filtered_total, page: Number(result.page),
+      ...(result.filtered_quantity == null ? {} : {filteredQuantity: Number(result.filtered_quantity), monthlySales: result.monthly_sales}),
     });
   }
   const result = await pool.query(`
