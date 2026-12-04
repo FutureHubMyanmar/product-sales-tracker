@@ -253,6 +253,10 @@ button, input, select, textarea { font-family: inherit; }
 .account-bar { gap: 18px; }
 .navbar-clock { display: flex; align-items: center; gap: 8px; color: var(--color-text); font-size: var(--font-size-small); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .navbar-clock svg { width: 19px; height: 19px; color: var(--color-primary); }
+.scanner-status { display: inline-flex; align-items: center; gap: 6px; color: var(--color-muted); font-size: var(--font-size-small); white-space: nowrap; }
+.scanner-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.scanner-status-connected { color: #16713b; }
+.scanner-status-disconnected, .scanner-status-unconfigured { color: #b4232b; }
 
 .table-filter input, .table-filter select { border-color: var(--color-filter-border); }
 .sort-header { display: inline-flex; align-items: center; gap: 8px; color: inherit; font: inherit; cursor: pointer; text-align: left; }
@@ -435,8 +439,10 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .breadcrumbs { margin-right: auto; min-width: 0; font-size: var(--font-size-small); }
 .breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .breadcrumbs li { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.breadcrumbs a, .breadcrumbs [aria-current="page"] { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-.breadcrumbs a { padding: 5px 8px; border-radius: 6px; color: var(--color-muted); text-decoration: none; }
+.breadcrumbs a, .breadcrumbs li > span { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.breadcrumbs a, .breadcrumbs li > span:not([aria-current]) { padding: 5px 8px; color: var(--color-muted); }
+.breadcrumbs a { border-radius: 6px; text-decoration: none; }
+.breadcrumbs li > span:not([aria-current]) { cursor: default; }
 .breadcrumbs a:hover, .breadcrumbs a:focus-visible { color: var(--color-primary); background: var(--color-primary-soft); }
 .breadcrumbs [aria-current="page"] { color: var(--color-primary); }
 .breadcrumbs svg { width: 16px; height: 16px; flex: none; }

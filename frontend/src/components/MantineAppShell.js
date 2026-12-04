@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
+import ScannerStatus from './ScannerStatus';
 import Link from 'next/link';
 import fetchApi from './fetchApi';
 import { useRouter } from 'next/navigation';
@@ -12,8 +13,10 @@ const breadcrumbLabels = {'/products':'Product', '/sales':'Sale', '/customer':'C
 function Breadcrumbs({pathname}) {
   const items = [{label: 'Overview', href: '/'}];
 
-  if (pathname.startsWith('/user-management/')) items.push({label: 'User Management', href: '/user-management'});
-  if (['/suppliers', '/categories', '/product-models'].includes(pathname)) items.push({label: 'Master Setting', href: '/settings'});
+  if (pathname === '/user-management' || pathname.startsWith('/user-management/')) {
+    items.push({label: 'User Management'});
+  }
+  if (['/suppliers', '/categories', '/product-models'].includes(pathname)) items.push({label: 'Master Setting'});
 
   if (pathname.startsWith('/sales/')) {
     items.push({label: 'Sale', href: '/sales'});
@@ -30,7 +33,9 @@ function Breadcrumbs({pathname}) {
       const content = <>{index === 0 && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/></svg>}{label}</>;
       return <li key={label}>
         {index > 0 && <svg className="breadcrumb-separator" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-        {current ? <span aria-current="page">{content}</span> : <Link href={href}>{content}</Link>}
+        {!current && href
+          ? <Link href={href}>{content}</Link>
+          : <span aria-current={current ? 'page' : undefined}>{content}</span>}
       </li>;
     })}</ol>
   </nav>;
@@ -82,6 +87,7 @@ export default function MantineAppShell({ children }) {
       <main className="admin-main">
         <div className="account-bar">
           <Breadcrumbs pathname={pathname}/>
+          <ScannerStatus api={API}/>
           <div className="navbar-clock" aria-label="Current Myanmar time">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <time dateTime={time ? time.toISOString() : undefined}>{time ? `${time.toLocaleDateString('en-US', { timeZone: 'Asia/Yangon', weekday: 'short', month: 'short', day: 'numeric' })} | ${time.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} MMT` : '---, --- -- | --:--:-- -- MMT'}</time>

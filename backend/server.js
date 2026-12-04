@@ -4,6 +4,7 @@ const cors = require('cors');
 const crypto = require('crypto');
 const {hashPassword,verifyPassword}=require('./auth');
 const { seedAdmin } = require('./seed-admin');
+const { scannerStatus } = require('./scanner-status');
 require('dotenv').config();
 const app = express();
 const allowedOrigins=(process.env.FRONTEND_ORIGINS||'http://localhost:3000,http://localhost:3001').split(',').map(x=>x.trim());
@@ -39,6 +40,9 @@ app.post('/api/auth/login',asyncRoute(async(req,res)=>{
 }));
 app.use('/api',asyncRoute(async(req,res,next)=>{const token=getToken(req);if(!token)return res.status(401).json({error:'Sign in required'});const result=await pool.query('SELECT u.id,u.name,u.email,r.name AS role,r.permissions FROM auth_sessions s JOIN app_users u ON u.id=s.user_id JOIN roles r ON r.id=u.role_id WHERE s.token_hash=$1 AND s.expires_at>NOW()',[tokenHash(token)]);if(!result.rowCount)return res.status(401).json({error:'Session expired'});req.user=result.rows[0];req.sessionToken=token;next();}));
 app.get('/api/auth/me',(req,res)=>res.json(req.user));
+app.get('/api/scanner/status', asyncRoute(async (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ status: await scannerStatus() });
+}));
 app.post('/api/auth/logout',asyncRoute(async(req,res)=>{await pool.query('DELETE FROM auth_sessions WHERE token_hash=$1',[tokenHash(req.sessionToken)]);res.clearCookie('session',{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/'});res.json({ok:true});}));
 app.use('/api',(req,res,next)=>{const segments=req.path.split('/').filter(Boolean), resource=segments[0];if(resource==='auth')return next();let permission;if(resource==='roles')permission='roles.manage';else if(['users','products','customers','categories','suppliers'].includes(resource)){let action={GET:'read',POST:'create',PUT:'update',DELETE:'delete'}[req.method];if(resource==='products'&&segments[2]==='sale')action='sale';permission=`${resource}.${action}`;}if(resource==='sales') permission=req.method==='GET'?'products.read':req.method==='POST'?'products.sale':undefined;if(resource==='supplier-options' && req.method==='GET') permission='products.read';if(resource==='product-models') permission=(req.method==='GET' && req.user.permissions.includes('products.read'))?'products.read':`categories.${{GET:'read',POST:'create',PUT:'update',DELETE:'delete'}[req.method]}`;if(!permission||!req.user.permissions.includes(permission))return res.status(403).json({error:'Permission denied'});next();});
 app.get('/api/categories', asyncRoute(async (req,res) => res.json((await pool.query('SELECT * FROM categories ORDER BY name')).rows)));
