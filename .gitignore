@@ -12,6 +12,8 @@ build/
 .env
 .env.local
 .env.*.local
+backend/.postgres-local/
+frontend/.next-local-run/
 
 # misc
 schedtest.cmd
