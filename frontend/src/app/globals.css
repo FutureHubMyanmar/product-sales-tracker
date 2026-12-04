@@ -325,10 +325,19 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-period button.selected { color: var(--color-primary); border-color: var(--color-primary); font-weight: 600; }
 .dash-period button:focus-visible, .dash-stat:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .dash-summary { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 14px; }
-.dash-stat { display: flex; align-items: center; gap: 12px; padding: 18px 14px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; text-decoration: none; color: var(--color-text); min-width: 0; }
+.dash-stat { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 12px; padding: 18px 14px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; text-decoration: none; color: var(--color-text); min-width: 0; }
 .dash-stat:hover { border-color: var(--color-primary-light); }
 .dash-stat-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 50%; font-size: 19px; font-weight: 700; }
-.dash-stat-icon.violet { background: #eee5fa; color: #7042ad; }.dash-stat-icon.rose { background: #fde9ed; color: #db5c78; }.dash-stat-icon.green { background: #e1f4eb; color: #26936b; }.dash-stat-icon.amber { background: #fff1d9; color: #b87910; }.dash-stat-icon.blue { background: #e2f1fc; color: #348ac1; }
+.dash-stat.rose { --stat-track: #fde9ed; --stat-fill: #db5c78; }
+.dash-stat.green { --stat-track: #e1f4eb; --stat-fill: #26936b; }
+.dash-stat.amber { --stat-track: #fff1d9; --stat-fill: #b87910; }
+.dash-stat.blue { --stat-track: #e2f1fc; --stat-fill: #348ac1; }
+.dash-stat-icon { background: var(--stat-track); color: var(--stat-fill); }
+.dash-stat-progress { grid-column: 1 / -1; }
+.dash-stat-progress progress { display: block; appearance: none; width: 100%; height: 6px; overflow: hidden; border: 0; border-radius: 6px; background: var(--stat-track); }
+.dash-stat-progress progress::-webkit-progress-bar { background: var(--stat-track); }
+.dash-stat-progress progress::-webkit-progress-value { background: var(--stat-fill); border-radius: 6px; }
+.dash-stat-progress progress::-moz-progress-bar { background: var(--stat-fill); border-radius: 6px; }
 .dash-stat strong, .dash-stat small { display: block; }.dash-stat strong { font-size: 1.35rem; font-weight: 600; line-height: 1.2; }.dash-stat small { color: var(--color-muted); font-size: .78rem; margin-top: 5px; }
 .dash-grid { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(260px,1fr); gap: 16px; margin-top: 18px; }
 .dash-panel { min-width: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 22px; }

@@ -15,3 +15,14 @@
 .warning {
   color: #c92a2a;
 }
+
+.salesTotal th,
+.salesTotal td {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.salesTotal th {
+  text-align: right;
+}

@@ -8,4 +8,5 @@
 .page { box-sizing: border-box; width: 100%; max-width: 1120px; min-width: 0; margin-inline: auto; padding: clamp(16px, 3vw, 32px); container-type: inline-size; }
 .products { margin-top: 20px; }
 .products > h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 650; }
+.products .productTable { margin-top: 0; border-radius: 5px; }
 @container (max-width: 560px) { .header { flex-direction: column; gap: 10px; margin-bottom: 16px; } }

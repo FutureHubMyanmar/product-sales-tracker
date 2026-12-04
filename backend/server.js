@@ -94,7 +94,20 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
   `);
   res.json(result.rows);
 }));
-app.get('/api/sales/:id',asyncRoute(async(req,res)=>{const sale=await pool.query('SELECT * FROM sales WHERE id=$1',[id(req.params.id)]);if(!sale.rowCount)return res.status(404).json({error:'Sale not found'});const items=await pool.query('SELECT product_code,product_name,unit_price FROM sale_items WHERE sale_id=$1 ORDER BY id',[sale.rows[0].id]);res.json({...sale.rows[0],items:items.rows});}));
+app.get('/api/sales/:id', asyncRoute(async (req, res) => {
+  const sale = await pool.query('SELECT * FROM sales WHERE id=$1', [id(req.params.id)]);
+  if (!sale.rowCount) return res.status(404).json({error:'Sale not found'});
+  const items = await pool.query(`
+    SELECT i.product_code, i.product_name, i.unit_price,
+      to_char(p.warranty_to, 'YYYY-MM-DD') AS supplier_warranty_until,
+      to_char(i.customer_warranty_until, 'YYYY-MM-DD') AS customer_warranty_until
+    FROM sale_items i
+    LEFT JOIN products p ON p.id = i.product_id
+    WHERE i.sale_id = $1
+    ORDER BY i.id
+  `, [sale.rows[0].id]);
+  res.json({...sale.rows[0], items:items.rows});
+}));
 app.post('/api/sales',asyncRoute(async(req,res)=>{
  const customerId=id(req.body.customer_id), items=req.body.items;
  if(!customerId || !Array.isArray(items) || items.length<1 || items.length>200) return res.status(400).json({error:'Select a customer and at least one product'});

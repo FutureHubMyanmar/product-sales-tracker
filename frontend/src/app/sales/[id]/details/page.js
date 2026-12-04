@@ -7,7 +7,7 @@ import Link from 'next/link';
 import fetchApi from '../../../../components/fetchApi';
 import DetailsCard, {detailInput} from '../../../../components/DetailsCard';
 import ButtonIcon from '../../../../components/ButtonIcon';
-import {formatDateTime} from '../../../../components/dateDisplay';
+import {formatDate,formatDateTime} from '../../../../components/dateDisplay';
 import detailStyles from '../../../../components/ProductDetailsFields.module.css';
 import styles from './sale-details.module.css';
 
@@ -41,11 +41,27 @@ export default function SaleDetailsPage(){
    </div>
    <section className={styles.products}>
     <h2>Products</h2>
-    <div className={detailStyles.layout}>
-     {sale.items.map((item,index)=><DetailsCard key={`${item.product_code}-${index}`} title={item.product_name || `Product ${index+1}`} fields={[
-      detailInput('Barcode', item.product_code),
-      detailInput('Price', money(item.unit_price)),
-     ]}/>)}
+    <div className={`table-panel ${styles.productTable}`}>
+     <div className="record-table">
+     <table aria-label="Sale products">
+      <thead><tr>
+       <th scope="col">No.</th>
+       <th scope="col">Product</th>
+       <th scope="col">Barcode</th>
+       <th scope="col">Price</th>
+       <th scope="col">Supplier warranty</th>
+       <th scope="col">Customer warranty</th>
+      </tr></thead>
+      <tbody>{sale.items.map((item,index)=><tr key={`${item.product_code}-${index}`}>
+       <td>{index+1}</td>
+       <td>{item.product_name || '-'}</td>
+       <td>{item.product_code}</td>
+       <td>{money(item.unit_price)}</td>
+       <td>{formatDate(item.supplier_warranty_until)}</td>
+       <td>{formatDate(item.customer_warranty_until)}</td>
+      </tr>)}</tbody>
+     </table>
+     </div>
     </div>
    </section>
   </>}
