@@ -108,9 +108,8 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
                 SELECT 1
                 FROM (VALUES (s.id)) AS sale(id)
                 LEFT JOIN sale_items i ON i.sale_id = sale.id
-                LEFT JOIN products p ON p.id = i.product_id AND filter.supplier
                 CROSS JOIN LATERAL (
-                  SELECT CASE WHEN filter.supplier THEN p.warranty_to ELSE i.customer_warranty_until END
+                  SELECT CASE WHEN filter.supplier THEN i.supplier_warranty_until ELSE i.customer_warranty_until END
                     - (now() AT TIME ZONE 'Asia/Yangon')::date AS days_left
                 ) AS warranty
                 WHERE filter.status = CASE
@@ -140,11 +139,10 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
           FROM page_sales s
           CROSS JOIN LATERAL (
             SELECT coalesce(json_agg(json_build_object(
-              'product_code', i.product_code, 'supplier_until', p.warranty_to,
+              'product_code', i.product_code, 'supplier_until', i.supplier_warranty_until,
               'customer_until', i.customer_warranty_until
             ) ORDER BY i.id), '[]'::json) AS warranties
             FROM sale_items i
-            LEFT JOIN products p ON p.id = i.product_id
             WHERE i.sale_id = s.id
           ) items
         ), '[]'::json) AS rows
@@ -162,12 +160,11 @@ app.get('/api/sales', asyncRoute(async (req, res) => {
     SELECT s.id, s.customer_name, s.sold_at, s.total,
       COALESCE(json_agg(json_build_object(
         'product_code', i.product_code,
-        'supplier_until', p.warranty_to,
+        'supplier_until', i.supplier_warranty_until,
         'customer_until', i.customer_warranty_until
       ) ORDER BY i.id) FILTER (WHERE i.id IS NOT NULL), '[]'::json) AS warranties
     FROM sales s
     LEFT JOIN sale_items i ON i.sale_id = s.id
-    LEFT JOIN products p ON p.id = i.product_id
     GROUP BY s.id
     ORDER BY s.id DESC
   `);
@@ -178,10 +175,10 @@ app.get('/api/sales/:id', asyncRoute(async (req, res) => {
   if (!sale.rowCount) return res.status(404).json({error:'Sale not found'});
   const items = await pool.query(`
     SELECT i.product_code, i.product_name, i.unit_price,
-      to_char(p.warranty_to, 'YYYY-MM-DD') AS supplier_warranty_until,
+      to_char(i.supplier_warranty_until, 'YYYY-MM-DD') AS supplier_warranty_until,
+      i.supplier_warranty_source,
       to_char(i.customer_warranty_until, 'YYYY-MM-DD') AS customer_warranty_until
     FROM sale_items i
-    LEFT JOIN products p ON p.id = i.product_id
     WHERE i.sale_id = $1
     ORDER BY i.id
   `, [sale.rows[0].id]);
@@ -233,11 +230,13 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
     throw error;
    }
    await c.query(`
-     INSERT INTO sale_items(sale_id, product_id, product_code, product_name, unit_price, customer_warranty_until)
+     INSERT INTO sale_items(sale_id, product_id, product_code, product_name, unit_price,
+       customer_warranty_until, supplier_warranty_until, supplier_warranty_source)
      SELECT id, $2, $3, $4, $5,
-       COALESCE($7::date, ((sold_at AT TIME ZONE 'Asia/Yangon')::date + make_interval(months => $6::integer))::date)
+       COALESCE($7::date, ((sold_at AT TIME ZONE 'Asia/Yangon')::date + make_interval(months => $6::integer))::date),
+       $8::date, 'checkout'
      FROM sales WHERE id = $1
-   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths, item.warrantyUntil]);
+   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths, item.warrantyUntil, product.supplier_warranty_until]);
   }
   await c.query("UPDATE products SET status='SOLD',customer_id=$1,customer_name=$2,sold_date=$3 WHERE id=ANY($4::integer[])",[cust.id,cust.name,sale.sold_at,products.rows.map(product=>product.id)]);
   const updated=await c.query('UPDATE sales SET total=(SELECT COALESCE(SUM(unit_price),0) FROM sale_items WHERE sale_id=$1) WHERE id=$1 RETURNING *',[sale.id]);

@@ -303,10 +303,10 @@ button, input, select, textarea { font-family: inherit; }
 /* Shared page background */
 body, .admin-main, .admin-main > div, .login-page { background: var(--color-page-background); }
 .admin-main { min-height: 100vh; }
-.auth-loading { min-height: 100dvh; background: var(--color-page-background); }
 .auth-loading-bar {
   position: fixed;
   inset: 0 0 auto;
+  z-index: 100;
   height: 3px;
   overflow: hidden;
   background: var(--color-border);
