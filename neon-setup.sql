@@ -97,7 +97,8 @@ CREATE TABLE sale_items (
   unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0),
   customer_warranty_until DATE,
   supplier_warranty_until DATE,
-  supplier_warranty_source TEXT NOT NULL CHECK (supplier_warranty_source IN ('checkout', 'migration'))
+  supplier_warranty_source TEXT NOT NULL CHECK (supplier_warranty_source IN ('checkout', 'migration')),
+  customer_warranty_months INTEGER
 );
 CREATE INDEX sale_items_sale_id_idx ON sale_items(sale_id);
 

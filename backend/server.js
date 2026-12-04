@@ -214,7 +214,7 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
  const c=await pool.connect();try{
   await c.query('BEGIN');
   const customer=await c.query('SELECT id,name,phone,address FROM customers WHERE id=$1',[customerId]);if(!customer.rowCount){const e=new Error('Customer not found');e.status=400;throw e;}
-  const products=await c.query("SELECT id,product_code,product_name,status,to_char(warranty_to,'YYYY-MM-DD') AS supplier_warranty_until FROM products WHERE product_code = ANY($1::text[]) ORDER BY id FOR UPDATE",[parsed.map(item=>item.code)]);
+  const products=await c.query("SELECT id,product_code,product_name,status,warranty_months,to_char(warranty_to,'YYYY-MM-DD') AS supplier_warranty_until FROM products WHERE product_code = ANY($1::text[]) ORDER BY id FOR UPDATE",[parsed.map(item=>item.code)]);
   if(products.rowCount!==parsed.length || products.rows.some(product=>product.status!=='AVAILABLE')){const e=new Error('One or more products are unavailable or the barcode was not found');e.status=409;throw e;}
   const cust=customer.rows[0];
   const {warranty_start_date: warrantyStartDate, ...sale}=(await c.query(`
@@ -231,12 +231,12 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
    }
    await c.query(`
      INSERT INTO sale_items(sale_id, product_id, product_code, product_name, unit_price,
-       customer_warranty_until, supplier_warranty_until, supplier_warranty_source)
+       customer_warranty_until, supplier_warranty_until, supplier_warranty_source, customer_warranty_months)
      SELECT id, $2, $3, $4, $5,
        COALESCE($7::date, ((sold_at AT TIME ZONE 'Asia/Yangon')::date + make_interval(months => $6::integer))::date),
-       $8::date, 'checkout'
+       $8::date, 'checkout', $9::integer
      FROM sales WHERE id = $1
-   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths, item.warrantyUntil, product.supplier_warranty_until]);
+   `, [sale.id, product.id, product.product_code, product.product_name || '', item.price, item.warrantyMonths, item.warrantyUntil, product.supplier_warranty_until, item.warrantyMonths ?? (item.warrantyUntil ? product.warranty_months : null)]);
   }
   await c.query("UPDATE products SET status='SOLD',customer_id=$1,customer_name=$2,sold_date=$3 WHERE id=ANY($4::integer[])",[cust.id,cust.name,sale.sold_at,products.rows.map(product=>product.id)]);
   const updated=await c.query('UPDATE sales SET total=(SELECT COALESCE(SUM(unit_price),0) FROM sale_items WHERE sale_id=$1) WHERE id=$1 RETURNING *',[sale.id]);
@@ -244,7 +244,28 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
  }catch(error){await c.query('ROLLBACK');throw error;}finally{c.release();}
 }));
 app.get('/api/products', asyncRoute(async(req,res)=>{const params=[]; let sql='SELECT products.*, to_char(products.warranty_from, \'YYYY-MM-DD\') AS warranty_from, to_char(products.warranty_to, \'YYYY-MM-DD\') AS warranty_to, product_models.name AS model_name, suppliers.name AS supplier_name FROM products LEFT JOIN product_models ON product_models.id=products.model_id LEFT JOIN suppliers ON suppliers.id=products.supplier_id WHERE true'; if(clean(req.query.search)){params.push('%'+clean(req.query.search)+'%'); sql+=` AND (product_code ILIKE $${params.length} OR product_name ILIKE $${params.length} OR customer_name ILIKE $${params.length})`;} if(req.query.status && req.query.status!=='ALL'){params.push(req.query.status);sql+=` AND status=$${params.length}`;} if(req.query.category && req.query.category!=='ALL'){params.push(req.query.category);sql+=` AND products.category_id=$${params.length}`;} res.json((await pool.query(sql+' ORDER BY products.id DESC',params)).rows);}));
-app.get('/api/products/:id',asyncRoute(async(req,res)=>{const r=await pool.query('SELECT products.*, to_char(products.warranty_from, \'YYYY-MM-DD\') AS warranty_from, to_char(products.warranty_to, \'YYYY-MM-DD\') AS warranty_to, product_models.name AS model_name, suppliers.name AS supplier_name FROM products LEFT JOIN product_models ON product_models.id=products.model_id LEFT JOIN suppliers ON suppliers.id=products.supplier_id WHERE products.id=$1',[id(req.params.id)]);missing(res,r);}));
+app.get('/api/products/:id', asyncRoute(async(req,res)=>{
+ const result=await pool.query(`
+  SELECT products.*,
+    to_char(products.warranty_from, 'YYYY-MM-DD') AS warranty_from,
+    to_char(products.warranty_to, 'YYYY-MM-DD') AS warranty_to,
+    product_models.name AS model_name,
+    suppliers.name AS supplier_name,
+    to_char(latest_sale.customer_warranty_until, 'YYYY-MM-DD') AS customer_warranty_until
+  FROM products
+  LEFT JOIN product_models ON product_models.id=products.model_id
+  LEFT JOIN suppliers ON suppliers.id=products.supplier_id
+  LEFT JOIN LATERAL (
+    SELECT sale_items.customer_warranty_until
+    FROM sale_items
+    WHERE sale_items.product_id=products.id
+    ORDER BY sale_items.sale_id DESC
+    LIMIT 1
+  ) latest_sale ON products.status='SOLD'
+  WHERE products.id=$1
+ `,[id(req.params.id)]);
+ missing(res,result);
+}));
 app.post('/api/products',asyncRoute(async(req,res)=>{const warranty=warrantyValues(req.body);const r=await pool.query('INSERT INTO products (category_id,category,product_code,product_name,remark,model_id,supplier_id,purchase_price,sale_price,warranty_from,warranty_to,real_warranty_days,warranty_months) SELECT id,name,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 FROM categories WHERE id=$1 AND ($5::integer IS NULL OR EXISTS (SELECT 1 FROM product_models WHERE id=$5 AND category_id=categories.id)) RETURNING *',[id(req.body.category_id),required(req.body.product_code,'Product code / barcode'),required(req.body.product_name,'Product name'),clean(req.body.remark),id(req.body.model_id),id(req.body.supplier_id),productPrice(req.body.purchase_price,'Purchase price'),productPrice(req.body.sale_price,'Sale price'),...warranty,warrantyMonths(req.body.warranty_months)]); if(!r.rowCount)return res.status(400).json({error:'Choose a valid category and matching model'});res.status(201).json(r.rows[0]);}));
 app.put('/api/products/:id',asyncRoute(async(req,res)=>{const hasWarranty=Object.prototype.hasOwnProperty.call(req.body,'warranty_from')||Object.prototype.hasOwnProperty.call(req.body,'warranty_to');const warranty=hasWarranty?warrantyValues(req.body):[null,null,null];const r=await pool.query('UPDATE products SET category_id=c.id,category=c.name,product_code=$2,product_name=$3,remark=$4,model_id=$6,supplier_id=CASE WHEN $8::boolean THEN $7::integer ELSE products.supplier_id END,purchase_price=CASE WHEN $11::boolean THEN $9::numeric ELSE products.purchase_price END,sale_price=CASE WHEN $12::boolean THEN $10::numeric ELSE products.sale_price END,warranty_from=CASE WHEN $16::boolean THEN $13::date ELSE products.warranty_from END,warranty_to=CASE WHEN $16::boolean THEN $14::date ELSE products.warranty_to END,real_warranty_days=CASE WHEN $16::boolean THEN $15::integer ELSE products.real_warranty_days END,warranty_months=CASE WHEN $18::boolean THEN $17::integer ELSE products.warranty_months END FROM categories c WHERE products.id=$1 AND c.id=$5 AND ($6::integer IS NULL OR EXISTS (SELECT 1 FROM product_models WHERE id=$6 AND category_id=c.id)) RETURNING products.*',[id(req.params.id),required(req.body.product_code,'Product code / barcode'),required(req.body.product_name,'Product name'),clean(req.body.remark),id(req.body.category_id),id(req.body.model_id),id(req.body.supplier_id),Object.prototype.hasOwnProperty.call(req.body,'supplier_id'),productPrice(req.body.purchase_price,'Purchase price'),productPrice(req.body.sale_price,'Sale price'),Object.prototype.hasOwnProperty.call(req.body,'purchase_price'),Object.prototype.hasOwnProperty.call(req.body,'sale_price'),...warranty,hasWarranty,warrantyMonths(req.body.warranty_months),Object.prototype.hasOwnProperty.call(req.body,'warranty_months')]); missing(res,r);}));
 app.put('/api/products/:id/sale',asyncRoute(async(req,res)=>{if(!['SOLD','AVAILABLE'].includes(req.body.status)) return res.status(400).json({error:'Invalid status'}); if(req.body.status==='SOLD'){const r=await pool.query("UPDATE products SET status='SOLD',customer_id=c.id,customer_name=c.name,sold_date=NOW() FROM customers c WHERE products.id=$1 AND c.id=$2 AND products.status='AVAILABLE' RETURNING products.*",[id(req.params.id),id(req.body.customer_id)]); if(!r.rowCount)return res.status(400).json({error:'Product must be available and a valid customer must be selected'}); return res.json(r.rows[0]);} missing(res,await pool.query("UPDATE products SET status='AVAILABLE',customer_id=NULL,customer_name=NULL,sold_date=NULL WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM sale_items WHERE product_id=products.id) RETURNING *",[id(req.params.id)]));}));

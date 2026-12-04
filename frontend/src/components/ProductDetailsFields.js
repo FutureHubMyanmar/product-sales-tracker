@@ -19,7 +19,8 @@ export default function ProductDetailsFields({product}) {
   const priceFields = [
     input('Purchase Price', price(product.purchase_price)),
     input('Sale Price', price(product.sale_price)),
-    input('Supplier warranty expiry', formatDate(product.warranty_to), true),
+    input('Warranty duration (months)', product.warranty_months),
+    input('Customer warranty expiry', formatDate(product.customer_warranty_until)),
   ];
   const saleFields = [
     {label: 'Status', value: <div className={styles.status}><span className={`product-status ${sold ? 'is-sold' : 'is-available'}`}>{sold ? 'Sold' : 'Available'}</span></div>},
