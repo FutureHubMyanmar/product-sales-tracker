@@ -35,20 +35,30 @@
   font-weight: 500;
 }
 
-.expiryDate {
-  margin-inline-start: 6px;
+.remaining {
+  margin-inline-start: 4px;
+  font-size: .72em;
+  line-height: 0;
+  vertical-align: super;
+  white-space: nowrap;
 }
 
-.active {
+.expiryDate {
+  display: inline-block;
+  margin-inline-start: 6px;
+  white-space: nowrap;
+}
+
+.active { color: #287653; }
+.badge.active {
   border-color: #b5e4cc;
   background: #e6f6ed;
-  color: #287653;
 }
 
-.expiring {
+.expiring { color: #8a5200; }
+.badge.expiring {
   border-color: #f3d499;
   background: #fff4dc;
-  color: #8a5200;
 }
 
 .expired {
