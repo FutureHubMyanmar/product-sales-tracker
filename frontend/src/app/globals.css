@@ -426,8 +426,8 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-bar { border-radius: 2px 2px 0 0; }
 .dash-bar-label, .dash-bar-value { color: var(--color-text); font-weight: 500; }
 
-.login-logo { display: inline-grid; place-items: center; width: 76px; height: 76px; border-radius: 8px; background: #fff; }
-.login-logo img { width: 60px; height: 60px; object-fit: contain; }
+.login-logo { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 8px; background: #fff; }
+.login-logo img { width: 80px; height: 80px; object-fit: contain; }
 .login-logo { display: grid; margin-left: auto; margin-right: auto; }
 .login-card h1, .login-card .login-intro { text-align: center; }
 
