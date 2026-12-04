@@ -12,11 +12,11 @@ import styles from './sale-warranty.module.css';
 import WarrantyStatus, {WarrantyStatusFilter} from './WarrantyStatus';
 
 function WarrantyResults({items = [], field}) {
-  if (!items.length) return 'Not recorded';
+  if (!items.length) return '-';
   return <ul className={styles.results}>{items.map(item =>
     <li key={item.product_code}>
       {items.length > 1 && <span className={styles.barcode}>{item.product_code}</span>}
-      <WarrantyStatus expiry={item[field]} supplierExpiry={field === 'customer_until' ? item.supplier_until : undefined}/>
+      <WarrantyStatus expiry={item[field]}/>
     </li>
   )}</ul>;
 }

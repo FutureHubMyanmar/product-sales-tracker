@@ -30,14 +30,12 @@ export function getWarrantyStatus(expiry) {
     : 'Active';
 }
 
-export default function WarrantyStatus({expiry, supplierExpiry}) {
+export default function WarrantyStatus({expiry}) {
   const status = getWarrantyStatus(expiry);
   const statusColor = status === 'Active' ? styles.active : status === 'Not recorded' ? '' : styles.warning;
-  const uncovered = expiry && supplierExpiry && expiry > supplierExpiry;
 
   return <>
-    <span className={`${styles.status} ${statusColor}`}>{status}</span>
+    <span className={`${styles.status} ${statusColor}`}>{status === 'Not recorded' ? '-' : status}</span>
     {expiry && <time dateTime={expiry}> · {formatCalendarDate(expiry)}</time>}
-    {uncovered && <div className={styles.warning}>Extends past supplier warranty</div>}
   </>;
 }

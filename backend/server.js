@@ -214,9 +214,19 @@ app.post('/api/sales',asyncRoute(async(req,res)=>{
   const customer=await c.query('SELECT id,name,phone,address FROM customers WHERE id=$1',[customerId]);if(!customer.rowCount){const e=new Error('Customer not found');e.status=400;throw e;}
   const products=await c.query("SELECT id,product_code,product_name,status,to_char(warranty_to,'YYYY-MM-DD') AS supplier_warranty_until FROM products WHERE product_code = ANY($1::text[]) ORDER BY id FOR UPDATE",[parsed.map(item=>item.code)]);
   if(products.rowCount!==parsed.length || products.rows.some(product=>product.status!=='AVAILABLE')){const e=new Error('One or more products are unavailable or the barcode was not found');e.status=409;throw e;}
-  const cust=customer.rows[0];const sale=(await c.query('INSERT INTO sales(customer_id,customer_name,customer_phone,customer_address,total) VALUES($1,$2,$3,$4,0) RETURNING *',[cust.id,cust.name,cust.phone,cust.address])).rows[0];
+  const cust=customer.rows[0];
+  const {warranty_start_date: warrantyStartDate, ...sale}=(await c.query(`
+    INSERT INTO sales(customer_id,customer_name,customer_phone,customer_address,total)
+    VALUES($1,$2,$3,$4,0)
+    RETURNING *, to_char(sold_at AT TIME ZONE 'Asia/Yangon','YYYY-MM-DD') AS warranty_start_date
+  `,[cust.id,cust.name,cust.phone,cust.address])).rows[0];
   for (const item of parsed) {
    const product = products.rows.find(row => row.product_code === item.code);
+   if (item.warrantyUntil && item.warrantyUntil < warrantyStartDate) {
+    const error = new Error(`Customer warranty for ${item.code} cannot end before the sale date (${warrantyStartDate})`);
+    error.status = 400;
+    throw error;
+   }
    if (item.warrantyUntil && product.supplier_warranty_until && item.warrantyUntil > product.supplier_warranty_until) {
     const error = new Error(`Customer warranty for ${item.code} cannot end after the supplier warranty (${product.supplier_warranty_until})`);
     error.status = 400;
