@@ -26,8 +26,8 @@ export default function Sidebar({ onNavigate }) {
   return (
     <>
       <Link href="/" className="sidebar-brand" onClick={onNavigate}>
-        <span className="brand-mark"><img src="/logo.png" alt="" /></span>
-        <span><strong>Product Hub</strong><small>SALES TRACKER</small></span>
+        <span className="brand-mark"><img src="/shop-logo-transparent.png" alt="" /></span>
+        <span><strong>Phoe Thar Hla</strong><small>Product &amp; Sale Tracker</small></span>
       </Link>
       <div className="sidebar-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
@@ -54,7 +54,7 @@ export default function Sidebar({ onNavigate }) {
         </div>
 
       </nav>
-
+      <footer className="sidebar-footer"><small>© Future Hub Myanmar CoL.</small></footer>
     </>
   );
 }
