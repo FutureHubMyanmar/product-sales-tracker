@@ -27,16 +27,34 @@
   width: max-content;
 }
 
-.warning {
-  color: #c92a2a;
-}
-
-.status {
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid;
+  border-radius: 4px;
   font-weight: 500;
 }
 
+.expiryDate {
+  margin-inline-start: 6px;
+}
+
 .active {
+  border-color: #b5e4cc;
+  background: #e6f6ed;
   color: #287653;
+}
+
+.expiring {
+  border-color: #f3d499;
+  background: #fff4dc;
+  color: #8a5200;
+}
+
+.expired {
+  border-color: #f2b9b9;
+  background: #fde8e8;
+  color: #ad2525;
 }
 
 .salesTotal th,

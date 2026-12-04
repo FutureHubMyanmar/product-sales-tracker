@@ -32,10 +32,13 @@ export function getWarrantyStatus(expiry) {
 
 export default function WarrantyStatus({expiry}) {
   const status = getWarrantyStatus(expiry);
-  const statusColor = status === 'Active' ? styles.active : status === 'Not recorded' ? '' : styles.warning;
+  const statusColor = status === 'Not recorded' ? ''
+    : status === 'Active' ? styles.active
+    : status === 'Expired' ? styles.expired
+    : styles.expiring;
 
   return <>
-    <span className={`${styles.status} ${statusColor}`}>{status === 'Not recorded' ? '-' : status}</span>
-    {expiry && <time dateTime={expiry}> · {formatCalendarDate(expiry)}</time>}
+    {statusColor ? <span className={`${styles.badge} ${statusColor}`}>{status}</span> : '-'}
+    {expiry && <time className={styles.expiryDate} dateTime={expiry}>{formatCalendarDate(expiry)}</time>}
   </>;
 }

@@ -105,7 +105,7 @@ export default function SaleDetailsPage(){
        <td>{item.product_code}</td>
        <td>{money(item.unit_price)}</td>
        <td><WarrantyStatus expiry={item.supplier_warranty_until}/></td>
-       <td><WarrantyStatus expiry={item.customer_warranty_until} supplierExpiry={item.supplier_warranty_until}/></td>
+       <td><WarrantyStatus expiry={item.customer_warranty_until}/></td>
       </tr>)}
        {!products.length&&<tr><td colSpan={6}>No matching products found.</td></tr>}
       </tbody>
