@@ -9,7 +9,10 @@
 .page .form :global(.customer-search input) { width: 100%; }
 .newCustomer { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: var(--color-danger); font-size: var(--font-size-label); line-height: 1.5; }
 .newCustomerLink { display: inline-flex; align-items: center; gap: 5px; min-height: 42px; color: var(--color-danger); font-size: var(--font-size-small); font-weight: 600; text-decoration: underline; }
-.page .form .addButton { border-color: var(--color-primary); }
+.page .form .addButton { min-width: 132px; border-color: var(--color-primary); }
+@media screen and (max-width: 600px) {
+  .page .form .addButton { min-width: 88px; }
+}
 .cancel { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-text); font-size: var(--font-size-small); text-decoration: none; }
 .cancel[aria-disabled='true'] { opacity: .5; pointer-events: none; }
 .form :global(.sale-items) td { padding-block: 8px; }
