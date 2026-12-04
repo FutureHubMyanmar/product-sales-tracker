@@ -6,13 +6,68 @@
   width: min(100%, 360px);
 }
 
-.dateRange > label {
+.dateFilter {
+  position: relative;
   min-width: 0;
 }
 
-.dateRange input[type='text'] {
+.dateFilter label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dateField {
+  position: relative;
+  display: block;
+}
+
+.dateDisplay {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding-inline: 10px 30px;
+  border: 1px solid var(--color-filter-border);
+  border-radius: 4px;
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+}
+
+.dateField input[type='date'] {
+  position: absolute;
+  inset: 0;
   width: 100%;
   min-width: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dateField input[type='date']::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.dateField:focus-within {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.clearDate {
+  position: absolute;
+  inset-inline-end: 2px;
+  bottom: 0;
+  width: 28px;
+  height: 38px;
+  color: var(--color-danger);
+  font-size: 20px;
+  cursor: pointer;
 }
 
 .dateSeparator {

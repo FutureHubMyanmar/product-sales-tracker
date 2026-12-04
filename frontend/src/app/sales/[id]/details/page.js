@@ -7,7 +7,7 @@ import Link from 'next/link';
 import fetchApi from '../../../../components/fetchApi';
 import DetailsCard, {detailInput} from '../../../../components/DetailsCard';
 import ButtonIcon from '../../../../components/ButtonIcon';
-import {formatDateTime} from '../../../../components/dateDisplay';
+import {formatDate} from '../../../../components/dateDisplay';
 import WarrantyStatus, {getWarrantyStatus,WarrantyStatusFilter} from '../../WarrantyStatus';
 import salesTableStyles from '../../sale-warranty.module.css';
 import detailStyles from '../../../../components/ProductDetailsFields.module.css';
@@ -63,7 +63,7 @@ export default function SaleDetailsPage(){
     <DetailsCard title="Sale overview" fields={[
      detailInput('SaleID', invoiceNumber(sale.id)),
      detailInput('Total', money(sale.total)),
-     detailInput('Sale date', formatDateTime(sale.sold_at), true),
+     detailInput('Sale Date', formatDate(sale.sold_at), true),
     ]}/>
     <DetailsCard title="Customer information" fields={[
      detailInput('Customer', sale.customer_name),

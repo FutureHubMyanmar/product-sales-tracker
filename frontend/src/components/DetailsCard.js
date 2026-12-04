@@ -1,7 +1,7 @@
 import styles from './ProductDetailsFields.module.css';
 
 export function detailInput(label, value, wide = false) {
-  const display = value == null || value === '' ? '—' : value;
+  const display = value == null || value === '' ? '-' : value;
   return {label, wide, value: <input type="text" aria-label={label} value={display} disabled/>};
 }
 

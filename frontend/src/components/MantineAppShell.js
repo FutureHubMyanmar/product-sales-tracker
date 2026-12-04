@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
+import {formatDate} from './dateDisplay';
 import Sidebar from './Sidebar';
 import ScannerStatus from './ScannerStatus';
 import Link from 'next/link';
@@ -96,7 +97,7 @@ export default function MantineAppShell({ children }) {
           {user && <ScannerStatus api={API}/>}
           <div className="navbar-clock" aria-label="Current Myanmar time">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time dateTime={time ? time.toISOString() : undefined}>{time ? `${time.toLocaleDateString('en-US', { timeZone: 'Asia/Yangon', weekday: 'short', month: 'short', day: 'numeric' })} | ${time.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} MMT` : '---, --- -- | --:--:-- -- MMT'}</time>
+            <time dateTime={time ? time.toISOString() : undefined}>{time ? `${formatDate(time)} | ${time.toLocaleTimeString('en-US', { timeZone: 'Asia/Yangon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} MMT` : '---, --- -- | --:--:-- -- MMT'}</time>
           </div>
           {user && <details className="account-menu">
             <summary className="account-link" aria-label={`Account menu for ${user.name}`}>

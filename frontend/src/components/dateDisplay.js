@@ -1,4 +1,4 @@
-export const datePlaceholder = 'DD/MM/YYYY';
+export const datePlaceholder = 'DD MMM YYYY';
 
 const myanmarDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Yangon', year:'numeric', month:'2-digit', day:'2-digit'});
 
@@ -16,25 +16,23 @@ export function addCalendarMonths(date, months) {
 
 export function formatCalendarDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) return '';
-  const [year, month, day] = value.split('-');
-  return [day, month, year].join('/');
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0,10)!==value) return '';
+  return formatDisplayDate(date);
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit', month: '2-digit', year: 'numeric',
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Yangon',
 });
-const timeFormat = new Intl.DateTimeFormat('en-US', {timeStyle: 'short'});
+
+function formatDisplayDate(date) {
+  const parts=Object.fromEntries(dateFormat.formatToParts(date).map(({type,value})=>[type,value]));
+  return `${parts.day} ${parts.month} ${parts.year}`;
+}
 
 export function formatDate(value) {
   if (!value) return '-';
-  const calendarDate = formatCalendarDate(value);
-  if (calendarDate) return calendarDate;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatCalendarDate(value) || '-';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '-' : dateFormat.format(date);
-}
-
-export function formatDateTime(value) {
-  if (!value) return '-';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '-' : `${dateFormat.format(date)}, ${timeFormat.format(date)}`;
+  return Number.isNaN(date.getTime()) ? '-' : formatDisplayDate(date);
 }

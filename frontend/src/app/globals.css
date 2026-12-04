@@ -98,8 +98,8 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
   .mobile-brand { display: flex; align-items: center; gap: 10px; color: var(--color-surface); font-weight: 700; text-decoration: none; }
   .mobile-brand .brand-mark { width: 36px; height: 36px; flex-basis: 36px; font-size: 18px; }
   .menu-button { border: 1px solid #72598a; border-radius: 8px; width: 42px; height: 40px; background: transparent; color: white; font-size: 21px; cursor: pointer; }
-  .admin-sidebar { transform: translateX(-100%); transition: transform .2s ease; }
-  .admin-sidebar.is-open { transform: translateX(0); }
+  .admin-sidebar { width: min(250px, calc(100vw - 44px)); visibility: hidden; transform: translateX(-100%); }
+  .admin-sidebar.is-open { visibility: visible; transform: translateX(0); transition: transform .2s ease; }
   .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 25; border: 0; background: #130a2099; }
   .admin-main { margin-left: 0; }
   .admin-main > div { padding: 20px 16px; }
@@ -577,3 +577,38 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .warranty-date-field button { position: absolute; right: 8px; border: 0; background: transparent; color: #e03131; cursor: pointer; font-size: 18px; }
 
 .warranty-duration { color: var(--color-danger); }
+
+@media screen and (max-width: 767px) {
+  .admin-main > .account-bar { position: static; flex-wrap: wrap; gap: 8px 12px; }
+  .breadcrumbs { flex: 1 1 100%; }
+  .navbar-clock, .scanner-status, .account-link { min-width: 0; max-width: 100%; white-space: normal; }
+  .account-link span, .profile-card dd { overflow-wrap: anywhere; }
+  .account-link svg { flex: none; }
+  .record-table { max-width: 100%; overscroll-behavior-inline: contain; }
+  .admin-main .record-table table { min-width: 580px; }
+  .admin-main #products .record-table table { min-width: 740px; }
+  .record-table th, .record-table td { padding-inline: 9px; }
+  .record-actions button.icon-action, .pagination button, .dialog-close { min-width: 44px; min-height: 44px; }
+  .record-actions button.icon-action { width: 44px; height: 44px; }
+  .form-dialog, .form-dialog.product-form-dialog, .sale-entry-dialog {
+    width: min(100% - 24px, 520px);
+    max-height: calc(100dvh - 24px);
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .sale-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px; }
+  .record-form input:not([type='checkbox']):not([type='radio']), .record-form select,
+  .record-form textarea, .table-filter input, .table-filter select, .login-form input {
+    font-size: 16px;
+  }
+  .table-footer { flex-wrap: wrap; padding: 10px 12px; }
+}
+
+@media screen and (max-width: 420px) {
+  .admin-main > .workspace-page { padding-inline: 12px; }
+  .login-page { padding: 12px; }
+  .login-card { padding: 22px 16px; }
+  .page-create { justify-content: flex-start; }
+  .table-toolbar > .table-filter { flex-basis: 100%; }
+  .sale-overlay { padding: 12px; }
+}
