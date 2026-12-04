@@ -20,17 +20,11 @@
   height: 34px;
   padding: 4px 10px;
 }
-.warrantyLimit { margin-top: 2px; color: var(--color-muted); font-size: 10px; }
 .warrantyTrigger {
   width: 120px;
   border: 1px solid var(--color-filter-border);
+  border-radius: 7px;
   text-align: left;
-}
-.form .warrantyTrigger,
-.page .form :global(.sale-items) :global(.warranty-date-field) > input[type='text'] {
-  border-width: 0 0 1px;
-  border-radius: 0;
-  background: transparent;
 }
 .form .warrantyTrigger:enabled,
 .page .form :global(.sale-items) :global(.warranty-date-field) > input[type='text']:enabled {
@@ -51,17 +45,9 @@
 .warrantyCalendar button:enabled { cursor: pointer; }
 .calendarDays button[aria-pressed='true'] { outline: 1px solid var(--color-primary); }
 .calendarDays button:disabled, .calendarHeading button:disabled { opacity: .4; cursor: default; }
-.supplierExpiryDay { color: #c92a2a; font-weight: 600; }
 .todayLegend { color: #c92a2a; }
 .calendarDays button.today {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px #c92a2a;
-}
-.calendarDays button.supplierExpiryDay {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background-color: #c92a2a;
-  color: #fff;
 }
 @media (max-width: 600px) { .page { padding: 16px; } .header { flex-wrap: wrap; } .page .form { padding: 16px; } .page :global(.sale-customer-row) { flex-wrap: wrap; } .page :global(.sale-customer-row) > label { flex-basis: 100%; } }

@@ -505,9 +505,33 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .sale-new-customer .button-icon { width: 16px; height: 16px; }
 .sale-dialog .record-actions { justify-content: flex-end; }
 
-.product-price-row { display: flex; gap: 12px; }
-.product-price-row label { flex: 1 1 0; min-width: 0; }
-@media (max-width: 480px) { .product-price-row { flex-wrap: wrap; } .product-price-row label { flex-basis: 100%; } }
+.product-form-dialog .modal-form { display: grid; gap: 12px; }
+.product-barcode-group { display: grid; gap: 16px; }
+.product-warranty-hint { position: relative; }
+.product-warranty-label { cursor: default; }
+.product-warranty-hint input { width: 100%; pointer-events: none; }
+.product-warranty-tooltip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+  visibility: hidden;
+}
+.product-warranty-label:hover .product-warranty-tooltip { visibility: visible; }
+.product-price-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.product-three-field-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .product-three-field-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) { .product-price-row { grid-template-columns: minmax(0, 1fr); } }
 
 .form-dialog.product-form-dialog { width: min(720px, calc(100% - 32px)); border-radius: 7px; }
 

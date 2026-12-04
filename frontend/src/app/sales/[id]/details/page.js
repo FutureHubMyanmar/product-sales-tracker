@@ -32,7 +32,6 @@ export default function SaleDetailsPage(){
  const [sale,setSale]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  const [productFilter,setProductFilter]=useState('');
  const [barcodeFilter,setBarcodeFilter]=useState('');
- const [supplierStatus,setSupplierStatus]=useState('');
  const [customerStatus,setCustomerStatus]=useState('');
  useEffect(()=>{let active=true;setLoading(true);setError('');fetchApi(`${API}/sales/${encodeURIComponent(id)}`).then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error||'Unable to load sale');return body;}).then(data=>{if(active)setSale(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[id]);
  const productQuery=productFilter.trim().toLowerCase();
@@ -40,14 +39,12 @@ export default function SaleDetailsPage(){
  const products=(sale?.items ?? []).filter(item=>
   (item.product_name ?? '').toLowerCase().includes(productQuery) &&
   (item.product_code ?? '').toLowerCase().includes(barcodeQuery) &&
-  (!supplierStatus || getWarrantyStatus(item.supplier_warranty_until)===supplierStatus) &&
   (!customerStatus || getWarrantyStatus(item.customer_warranty_until)===customerStatus)
  );
  const priceTotalCents=products.reduce((sum,item)=>sum+Math.round(Number(item.unit_price)*100),0);
  function resetFilters(){
   setProductFilter('');
   setBarcodeFilter('');
-  setSupplierStatus('');
   setCustomerStatus('');
  }
  return <div className={styles.page}>
@@ -80,7 +77,6 @@ export default function SaleDetailsPage(){
      <div className="table-toolbar">
       <ProductSearchFilter label="Product name" placeholder="Search by name" value={productFilter} onChange={setProductFilter}/>
       <ProductSearchFilter label="Barcode" placeholder="Search by barcode" value={barcodeFilter} onChange={setBarcodeFilter}/>
-      <WarrantyStatusFilter label="Supplier warranty status" value={supplierStatus} onChange={setSupplierStatus}/>
       <WarrantyStatusFilter label="Customer warranty status" value={customerStatus} onChange={setCustomerStatus}/>
       <div className="record-actions">
        <button type="button" style={{color:'#e03131'}} aria-label="Clear all filters" onClick={resetFilters}>
@@ -96,7 +92,6 @@ export default function SaleDetailsPage(){
        <th scope="col">Product</th>
        <th scope="col">Barcode</th>
        <th scope="col">Price</th>
-       <th scope="col">Supplier warranty</th>
        <th scope="col">Customer warranty</th>
       </tr></thead>
       <tbody>{products.map((item,index)=><tr key={item.product_code}>
@@ -104,16 +99,15 @@ export default function SaleDetailsPage(){
        <td>{item.product_name || '-'}</td>
        <td>{item.product_code}</td>
        <td>{money(item.unit_price)}</td>
-       <td><WarrantyStatus expiry={item.supplier_warranty_until}/></td>
        <td><WarrantyStatus expiry={item.customer_warranty_until}/></td>
       </tr>)}
-       {!products.length&&<tr><td colSpan={6}>No matching products found.</td></tr>}
+       {!products.length&&<tr><td colSpan={5}>No matching products found.</td></tr>}
       </tbody>
       <tfoot className={salesTableStyles.salesTotal}>
        <tr>
         <th scope="row" colSpan={3}>Price Total:</th>
         <td><output aria-label="Price total for matching products">{money(priceTotalCents/100)}</output></td>
-        <td colSpan={2}/>
+        <td/>
        </tr>
       </tfoot>
      </table>

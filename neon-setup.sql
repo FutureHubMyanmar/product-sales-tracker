@@ -28,7 +28,7 @@ CREATE TABLE suppliers (
   name VARCHAR(150) NOT NULL,
   phone VARCHAR(100) NOT NULL,
   address TEXT NOT NULL,
-  warranty_months INTEGER NOT NULL CHECK (warranty_months BETWEEN 1 AND 1200)
+  warranty_months INTEGER CHECK (warranty_months BETWEEN 1 AND 1200)
 );
 
 CREATE TABLE products (
@@ -41,6 +41,7 @@ CREATE TABLE products (
   warranty_from DATE,
   warranty_to DATE,
   real_warranty_days INTEGER,
+  warranty_months INTEGER CHECK (warranty_months BETWEEN 1 AND 1200),
   status product_status DEFAULT 'AVAILABLE',
   customer_name VARCHAR(150),
   remark TEXT,
