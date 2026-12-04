@@ -38,6 +38,7 @@
   -webkit-text-fill-color: currentColor;
   cursor: default;
 }
+.fields input { background: var(--detail-input-background, #f4f6f8); }
 .status { display: flex; align-items: center; min-height: 39px; }
 .remark { min-height: 60px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
