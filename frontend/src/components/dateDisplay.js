@@ -1,4 +1,4 @@
-export const datePlaceholder = 'DD MMM YYYY';
+export const datePlaceholder = 'DD MM YYYY';
 
 const myanmarDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Yangon', year:'numeric', month:'2-digit', day:'2-digit'});
 
