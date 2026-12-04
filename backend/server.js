@@ -78,7 +78,61 @@ const userValues = b => [required(b.name,'Name'),required(b.email,'Email').toLow
 app.post('/api/users',asyncRoute(async(req,res)=>{const password=await hashPassword(req.body.password).catch(e=>{e.status=400;throw e;});const r=await pool.query('INSERT INTO app_users(name,email,role_id,role,password_hash) SELECT $1,$2,id,name,$4 FROM roles WHERE id=$3 RETURNING id,name,email,role,role_id',[...userValues(req.body),password]);if(!r.rowCount)return res.status(400).json({error:'Select a valid role'});res.status(201).json(r.rows[0]);}));
 app.put('/api/users/:id',asyncRoute(async(req,res)=>{const password=req.body.password ? await hashPassword(req.body.password).catch(e=>{e.status=400;throw e;}) : null;const r=await pool.query('UPDATE app_users SET name=$1,email=$2,role_id=r.id,role=r.name,password_hash=COALESCE($5,app_users.password_hash) FROM roles r WHERE r.id=$3 AND app_users.id=$4 RETURNING app_users.id,app_users.name,app_users.email,app_users.role,app_users.role_id',[...userValues(req.body),id(req.params.id),password]);if(r.rowCount&&password)await pool.query('DELETE FROM auth_sessions WHERE user_id=$1',[id(req.params.id)]);if(!r.rowCount)return res.status(400).json({error:'User or role not found'});res.json(r.rows[0]);}));
 app.delete('/api/users/:id',asyncRoute(async(req,res)=>missing(res,await pool.query('DELETE FROM app_users WHERE id=$1 RETURNING id',[id(req.params.id)]))));
+const salesSortColumns = new Map([
+  ['id', 's.id'], ['sold_at', 's.sold_at'], ['customer_name', 'lower(s.customer_name)'], ['total', 's.total'],
+]);
 app.get('/api/sales', asyncRoute(async (req, res) => {
+  if (req.query.page !== undefined) {
+    const page = Number(req.query.page);
+    const from = clean(req.query.from);
+    const to = clean(req.query.to);
+    if (!Number.isSafeInteger(page) || page < 1 || (from && !validDate(from)) || (to && !validDate(to))) {
+      return res.status(400).json({error:'Invalid sales page or date filter'});
+    }
+    const column = salesSortColumns.get(req.query.sort) || 's.id';
+    const direction = req.query.direction === 'asc' ? 'ASC' : 'DESC';
+    const order = `${column} ${direction} NULLS LAST, s.id DESC`;
+    const {rows:[result]} = await pool.query(`
+      WITH matching AS (
+        SELECT s.id, s.customer_name, s.sold_at, s.total
+        FROM sales s
+        WHERE ($1 = '' OR strpos(lower('S-' || lpad(s.id::text, greatest(4, length(s.id::text)), '0')), lower($1)) > 0)
+          AND ($2 = '' OR strpos(lower(s.customer_name), lower($2)) > 0)
+          AND ($3::date IS NULL OR s.sold_at >= ($3::date::timestamp AT TIME ZONE 'Asia/Yangon'))
+          AND ($4::date IS NULL OR s.sold_at < (($4::date + 1)::timestamp AT TIME ZONE 'Asia/Yangon'))
+      ), summary AS (
+        SELECT count(*) AS total_count, coalesce(sum(total), 0)::text AS filtered_total FROM matching
+      ), selected_page AS (
+        SELECT least($5::bigint, greatest(1, (total_count + 9) / 10)) AS page FROM summary
+      ), page_sales AS (
+        SELECT s.* FROM matching s
+        ORDER BY ${order}
+        LIMIT 10 OFFSET (SELECT (page - 1) * 10 FROM selected_page)
+      )
+      SELECT summary.total_count::text, summary.filtered_total, selected_page.page::text,
+        coalesce((
+          SELECT json_agg(json_build_object(
+            'id', s.id::text, 'customer_name', s.customer_name, 'sold_at', s.sold_at,
+            'total', s.total::text, 'warranties', items.warranties
+          ) ORDER BY ${order})
+          FROM page_sales s
+          CROSS JOIN LATERAL (
+            SELECT coalesce(json_agg(json_build_object(
+              'product_code', i.product_code, 'supplier_until', p.warranty_to,
+              'customer_until', i.customer_warranty_until
+            ) ORDER BY i.id), '[]'::json) AS warranties
+            FROM sale_items i
+            LEFT JOIN products p ON p.id = i.product_id
+            WHERE i.sale_id = s.id
+          ) items
+        ), '[]'::json) AS rows
+      FROM summary CROSS JOIN selected_page
+    `, [clean(req.query.invoice), clean(req.query.customer), from || null, to || null, page]);
+    return res.json({
+      rows: result.rows, totalCount: Number(result.total_count),
+      filteredTotal: result.filtered_total, page: Number(result.page),
+    });
+  }
   const result = await pool.query(`
     SELECT s.id, s.customer_name, s.sold_at, s.total,
       COALESCE(json_agg(json_build_object(

@@ -16,6 +16,14 @@
   color: #c92a2a;
 }
 
+.status {
+  font-weight: 500;
+}
+
+.active {
+  color: #287653;
+}
+
 .salesTotal th,
 .salesTotal td {
   background: var(--color-primary-soft);
