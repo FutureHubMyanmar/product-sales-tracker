@@ -76,11 +76,11 @@ export default function MantineAppShell({ children }) {
   }, []);
 
   if (pathname === '/login') return <main>{children}</main>;
-  if (authReady && !user) return <main className="auth-message">Unable to connect to the server. Please check the backend and refresh.</main>;
+  if (!authReady) return <div className="auth-loading-bar" role="progressbar" aria-label="Loading workspace" />;
+  if (!user) return <main className="auth-message">Unable to connect to the server. Please check the backend and refresh.</main>;
 
   return (
     <div className="admin-shell">
-      {!authReady && <div className="auth-loading-bar" role="progressbar" aria-label="Loading workspace" />}
       <header className="mobile-header">
         <a className="mobile-brand" href="/">
           <span className="brand-mark"><img src="/sidebar-logo.svg" alt="" /></span>
@@ -116,7 +116,7 @@ export default function MantineAppShell({ children }) {
             </div>
           </details>}
         </div>
-        {authReady && user && children}
+        {children}
       </main>
     </div>
   );
