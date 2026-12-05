@@ -70,7 +70,7 @@
 :root { color-scheme: light; }
 body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: var(--color-primary-soft); }
 .admin-shell { min-height: 100vh; }
-.admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: 250px; display: flex; flex-direction: column; padding: 28px 18px 20px; background: var(--color-primary); color: var(--color-surface); }
+.admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: 228px; display: flex; flex-direction: column; padding: 28px 18px 20px; background: var(--color-primary); color: var(--color-surface); }
 .sidebar-brand { display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; padding: 0 5px 42px; }
 .brand-mark { display: inline-grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 13px; background: transparent; color: var(--color-surface); font-size: 22px; font-weight: 800; }
 .sidebar-brand strong, .sidebar-footer strong { display: block; font-size: 16px; }
@@ -82,7 +82,7 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
 .sidebar-footer { display: flex; gap: 12px; align-items: center; margin-top: auto; padding: 18px 5px 0; border-top: 1px solid #49355f; }
 .footer-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #51366e; font-weight: 700; }
 .sidebar-footer small { font-size: 12px; letter-spacing: 0; }
-.admin-main { margin-left: 250px; min-width: 0; }
+.admin-main { margin-left: 228px; min-width: 0; }
 .mobile-header, .sidebar-backdrop { display: none; }
 .admin-main > div { background: var(--color-primary-soft); }
 .admin-main h1 { color: #25173b; letter-spacing: -.025em; }
@@ -98,7 +98,7 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
   .mobile-brand { display: flex; align-items: center; gap: 10px; color: var(--color-surface); font-weight: 700; text-decoration: none; }
   .mobile-brand .brand-mark { width: 36px; height: 36px; flex-basis: 36px; font-size: 18px; }
   .menu-button { border: 1px solid #72598a; border-radius: 8px; width: 42px; height: 40px; background: transparent; color: white; font-size: 21px; cursor: pointer; }
-  .admin-sidebar { width: min(250px, calc(100vw - 44px)); visibility: hidden; transform: translateX(-100%); }
+  .admin-sidebar { width: min(228px, calc(100vw - 44px)); visibility: hidden; transform: translateX(-100%); }
   .admin-sidebar.is-open { visibility: visible; transform: translateX(0); transition: transform .2s ease; }
   .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 25; border: 0; background: #130a2099; }
   .admin-main { margin-left: 0; }
@@ -127,7 +127,7 @@ body { margin: 0; font-family: Arial, 'Myanmar Text', sans-serif; background: va
 .account-link svg { width: 38px; height: 38px; padding: 8px; border-radius: 50%; background: var(--color-primary-soft); }
 .account-link:hover { color: var(--color-primary-hover); }
 .account-link:focus-visible, .login-back:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-.login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--color-primary-soft); }
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--color-page-background); }
 .login-card { width: min(100%, 420px); padding: 36px; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); box-shadow: 0 12px 40px #24133f14; }
 .login-brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 32px; color: var(--color-primary); font-weight: 700; text-decoration: none; }
 .login-card h1 { margin: 0; color: var(--color-text); font-size: 28px; font-weight: 700; }
@@ -301,7 +301,7 @@ button, input, select, textarea { font-family: inherit; }
 .sidebar-submenu .sidebar-link.active, .sidebar-submenu .sidebar-link.active:hover { background: var(--color-primary-hover); color: var(--color-surface); }
 
 /* Shared page background */
-body, .admin-main, .admin-main > div, .login-page { background: var(--color-page-background); }
+body, .admin-main, .admin-main > div { background: var(--color-page-background); }
 .admin-main { min-height: 100vh; }
 .auth-loading-bar {
   position: fixed;
@@ -390,8 +390,8 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .table-panel { border-radius: 7px; overflow: hidden; }
 
 .brand-mark img { display: block; width: 75%; height: 75%; object-fit: contain; }
-.sidebar-brand .brand-mark { width: 50px; height: 50px; flex-basis: 50px; }
-.sidebar-brand .brand-mark img, .mobile-brand .brand-mark img { width: 100%; height: 100%; }
+.sidebar-brand .brand-mark { width: 42px; height: 42px; flex-basis: 42px; }
+.sidebar-brand .brand-mark img, .mobile-brand .brand-mark img { width: auto; height: 100%; max-width: 100%; }
 
 .login-form button:not(:disabled) { opacity: 1; cursor: pointer; }
 .signout-button { color: var(--color-primary); font-size: var(--font-size-small); cursor: pointer; }
@@ -426,8 +426,8 @@ body, .admin-main, .admin-main > div, .login-page { background: var(--color-page
 .dash-bar { border-radius: 2px 2px 0 0; }
 .dash-bar-label, .dash-bar-value { color: var(--color-text); font-weight: 500; }
 
-.login-logo { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 8px; background: var(--color-primary); }
-.login-logo img { width: 80px; height: 80px; object-fit: contain; }
+.login-logo { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 8px; background: transparent; }
+.login-logo img { width: auto; height: 76px; max-width: 100%; object-fit: contain; }
 .login-logo { display: grid; margin: 0 auto 24px; }
 .login-card h1, .login-card .login-intro { text-align: center; }
 
