@@ -27,7 +27,7 @@ export default function Sidebar({ onNavigate }) {
     <>
       <Link href="/" className="sidebar-brand" onClick={onNavigate}>
         <span className="brand-mark"><img src="/logo.png" alt="" /></span>
-        <span><strong>Phoe Thar Hla</strong><small>Product &amp; Sale Tracker</small></span>
+        <span><strong>Product Hub</strong><small>Product &amp; Sale Tracker</small></span>
       </Link>
       <div className="sidebar-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
