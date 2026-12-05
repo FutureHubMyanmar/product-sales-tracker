@@ -4,7 +4,7 @@ import MantineAppShell from '../components/MantineAppShell'; // Import the new w
 export const metadata = {
   title: 'Product Inventory & Sales Management',
   description: 'Manage CCTV and any product inventory, sale status, customer name, remarks, and print reports',
-  icons: {icon: '/shop-logo-transparent.png'},
+  icons: {icon: '/logo.png'},
 };
 
 export default function RootLayout({ children }) {
