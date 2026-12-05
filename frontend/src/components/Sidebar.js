@@ -27,7 +27,10 @@ export default function Sidebar({ onNavigate }) {
     <>
       <Link href="/" className="sidebar-brand" onClick={onNavigate}>
         <span className="brand-mark"><img src="/sidebar-logo.svg" alt="" /></span>
-        <strong>Product Hub</strong>
+        <span>
+          <strong>Product Hub</strong>
+          <small className="brand-subtitle">Stock &amp; Sale Tracker</small>
+        </span>
       </Link>
       <div className="sidebar-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
